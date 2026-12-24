@@ -140,6 +140,8 @@ export class EscapeWorld {
   private tapX = 0;
   private tapY = 0;
   private tapMoved = false;
+  private prevCabbageCut = false;
+  private syncedOnce = false;
 
   // reused per frame (no per-frame allocations)
   private readonly v3 = new THREE.Vector3();
@@ -355,8 +357,24 @@ export class EscapeWorld {
   }
 
   private syncVisuals(state: GameState): void {
+    const justCut =
+      this.syncedOnce &&
+      !this.prevCabbageCut &&
+      state.room1.cabbageCut &&
+      !state.room1.potHasCabbage &&
+      this.room === 'room1';
+    this.prevCabbageCut = state.room1.cabbageCut;
+    this.syncedOnce = true;
+
     for (const id of ROOM_IDS) this.rooms[id].sync(state);
     this.player.apply(state);
+    if (justCut) {
+      const reduced =
+        typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+          ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          : false;
+      if (!reduced) this.player.playChop();
+    }
   }
 
   // ── Labels ─────────────────────────────────────────────────────────────────

@@ -37,9 +37,18 @@ function buildHandItem(id: HandItemId): THREE.Group {
   return g;
 }
 
+export const CHOP_TIMING = {
+  intro: 0.16,
+  count: 4,
+  step: 0.21,
+  outro: 0.36,
+  total: 1.36,
+} as const;
+
 export interface PlayerModel {
   group: THREE.Group;
   apply(state: GameState): void;
+  playChop(): void;
   update(dt: number, speed: number, time: number): void;
 }
 
@@ -118,6 +127,7 @@ export function buildPlayer(): PlayerModel {
   let walk = 0;
   let phase = 0;
   let curHand: HandItemId | null = null;
+  let chopT = -1;
 
   return {
     group,
@@ -135,22 +145,82 @@ export function buildPlayer(): PlayerModel {
         });
       }
     },
+    playChop(): void {
+      chopT = 0;
+    },
     update(dt: number, speed: number, time: number): void {
       const target = speed > 0.2 ? Math.min(1, speed / 3.2) : 0;
       walk += (target - walk) * Math.min(1, dt * 10);
       phase += dt * (4.5 + speed * 2.2);
       const sw = Math.sin(phase) * 0.72 * walk;
+
+      let armLX = -sw * 0.7;
+      let armRX = (carry ? -0.72 : 0) + sw * 0.5;
+      let armLZ = 0.09 + walk * 0.03;
+      let armRZ = -0.09 - walk * 0.03;
+      let bobY = Math.abs(Math.sin(phase)) * 0.04 * walk + Math.sin(time * 2.1) * 0.007;
+      let bodyRX = 0.05 * walk;
+      let headRX = Math.sin(time * 1.6) * 0.02 - 0.03 * walk;
+      let headRZ = Math.sin(phase) * 0.035 * walk;
+
+      if (chopT >= 0) {
+        if (speed > 0.45) {
+          chopT = -1;
+        } else {
+          chopT += dt;
+          if (chopT >= CHOP_TIMING.total) {
+            chopT = -1;
+          } else {
+            const { intro, count, step, outro } = CHOP_TIMING;
+            const chopEnd = intro + count * step;
+            let env = 1;
+            let swing = 0;
+            let impact = 0;
+            if (chopT < intro) {
+              const u = chopT / intro;
+              env = u * u * (3 - 2 * u);
+              swing = -0.65 * env;
+            } else if (chopT < chopEnd) {
+              const u = ((chopT - intro) % step) / step;
+              if (u < 0.38) {
+                const k = u / 0.38;
+                swing = -0.25 - 0.55 * (k * k);
+              } else if (u < 0.6) {
+                const k = (u - 0.38) / 0.22;
+                swing = -0.8 + 0.95 * (k * k * (3 - 2 * k));
+                impact = k;
+              } else {
+                const k = (u - 0.6) / 0.4;
+                swing = 0.15 - 0.4 * (1 - (1 - k) * (1 - k));
+                impact = Math.max(0, 1 - k * 2.5);
+              }
+            } else {
+              const u = Math.min(1, (chopT - chopEnd) / outro);
+              env = 1 - u * u * (3 - 2 * u);
+              swing = -0.25 * env;
+            }
+            armRX = -0.85 * env + swing * 0.85;
+            armRZ = -0.09 - 0.08 * env;
+            armLX = -0.58 * env - impact * 0.05;
+            armLZ = 0.09 + 0.08 * env;
+            bodyRX += 0.14 * env + impact * 0.06;
+            bobY -= impact * 0.024;
+            headRX += 0.24 * env + impact * 0.05;
+            headRZ += Math.sin(chopT * 18) * 0.02 * env;
+          }
+        }
+      }
+
       legL.rotation.x = sw;
       legR.rotation.x = -sw;
-      armL.rotation.x = -sw * 0.7;
-      armR.rotation.x = (carry ? -0.72 : 0) + sw * 0.5;
-      armL.rotation.z = 0.09 + walk * 0.03;
-      armR.rotation.z = -0.09 - walk * 0.03;
-      const bob = Math.abs(Math.sin(phase)) * 0.04 * walk;
-      body.position.y = bob + Math.sin(time * 2.1) * 0.007;
-      body.rotation.x = 0.05 * walk;
-      head.rotation.z = Math.sin(phase) * 0.035 * walk;
-      head.rotation.x = Math.sin(time * 1.6) * 0.02 - 0.03 * walk;
+      armL.rotation.x = armLX;
+      armR.rotation.x = armRX;
+      armL.rotation.z = armLZ;
+      armR.rotation.z = armRZ;
+      body.position.y = bobY;
+      body.rotation.x = bodyRX;
+      head.rotation.z = headRZ;
+      head.rotation.x = headRX;
     },
   };
 }
