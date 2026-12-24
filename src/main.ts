@@ -1,0 +1,10 @@
+import '@fontsource-variable/fraunces';
+import '@fontsource-variable/plus-jakarta-sans';
+import './styles.css';
+import { App } from './ui/app';
+
+const root = document.getElementById('app');
+if (root) {
+  const app = new App(root);
+  app.start();
+}
