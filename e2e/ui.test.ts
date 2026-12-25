@@ -18,6 +18,16 @@ test.describe('EcoChem Escape 3D — UI', () => {
     await expect(intro).toBeHidden();
   });
 
+  test('start hides intro immediately once the world is ready', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('.boot-layer')).toBeHidden({ timeout: 30000 });
+    const intro = page.locator('.intro-layer');
+    await expect(intro).toBeVisible();
+
+    await page.locator('[data-intro="start"]').click();
+    await expect(intro).toBeHidden({ timeout: 1000 });
+  });
+
   test('switches language through the menu', async ({ page }) => {
     await page.goto('/');
     await page.locator('[data-intro="start"]').click();

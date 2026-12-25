@@ -182,218 +182,259 @@ button:disabled {
   pointer-events: none;
 }
 
+/* Quiet mode: after a few idle seconds the info yields to the room. Controls stay put. */
+.hud.is-idle .brand,
+.hud.is-idle .objective-card,
+.hud.is-idle .hand-card {
+  opacity: 0.26;
+}
+
 .hud-top {
   position: absolute;
-  top: 16px;
+  top: 14px;
   left: 18px;
   right: 18px;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   pointer-events: none;
 }
 
-.hud-top > * {
-  pointer-events: auto;
-}
-
+/* Room badge: read-only, so it never intercepts scene taps. */
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  min-height: 54px;
-  padding: 6px 16px 6px 7px;
-  border-radius: 18px;
-  background: rgba(251, 247, 238, 0.86);
-  border: 1px solid rgba(23, 59, 48, 0.12);
-  box-shadow: 0 10px 26px rgba(23, 59, 48, 0.12);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  gap: 8px;
+  flex: 0 1 auto;
   min-width: 0;
+  min-height: 54px;
+  padding: 5px 14px 5px 5px;
+  border-radius: 16px;
+  background: rgba(251, 247, 238, 0.72);
+  border: 1px solid rgba(23, 59, 48, 0.1);
+  box-shadow: 0 6px 18px rgba(23, 59, 48, 0.1);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  pointer-events: none;
+  transition: opacity 0.3s ease;
 }
 
 .brand-mark {
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
   flex: none;
-  border-radius: 13px;
+  border-radius: 10px;
   background: linear-gradient(145deg, #245244, var(--forest));
   color: var(--mustard);
   display: grid;
   place-items: center;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 4px 10px rgba(23, 59, 48, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 3px 8px rgba(23, 59, 48, 0.22);
 }
 
 .brand-mark .icon {
-  width: 22px;
-  height: 22px;
+  width: 18px;
+  height: 18px;
 }
 
 .brand-text {
   min-width: 0;
+  overflow: hidden;
 }
 
 .brand-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 16.5px;
+  font-size: 14px;
   font-weight: 650;
   line-height: 1.1;
   letter-spacing: -0.01em;
   color: var(--forest);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .brand-sub {
-  margin: 2px 0 0;
-  font-size: 10.5px;
+  margin: 1px 0 0;
+  font-size: 9.5px;
   font-weight: 800;
-  letter-spacing: 0.07em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: #5f7269;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
+/* Icon rail: one compact glass pill for every HUD menu. */
 .hud-actions {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 5px;
-  border-radius: 17px;
-  background: rgba(251, 247, 238, 0.86);
-  border: 1px solid rgba(23, 59, 48, 0.12);
-  box-shadow: 0 10px 26px rgba(23, 59, 48, 0.12);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  gap: 2px;
+  flex: none;
+  padding: 4px;
+  border-radius: 16px;
+  background: rgba(251, 247, 238, 0.72);
+  border: 1px solid rgba(23, 59, 48, 0.1);
+  box-shadow: 0 6px 18px rgba(23, 59, 48, 0.1);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   pointer-events: auto;
 }
 
 .hud-btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  min-height: 44px;
-  padding: 0 11px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   border: 0;
   border-radius: 12px;
   background: transparent;
   color: var(--forest);
-  font-family: var(--font-body);
-  font-size: 12.5px;
-  font-weight: 800;
   cursor: pointer;
-  white-space: nowrap;
   transition: background-color 0.16s ease, color 0.16s ease;
 }
 
 .hud-btn:hover {
-  background: #efe8da;
+  background: rgba(23, 59, 48, 0.08);
 }
 
 .hud-btn:active {
-  background: #e6ddcc;
+  background: rgba(23, 59, 48, 0.14);
 }
 
 .hud-btn .icon {
-  width: 19px;
-  height: 19px;
+  width: 20px;
+  height: 20px;
 }
 
-.hud-btn-icon {
-  width: 44px;
-  padding: 0;
-}
-
+/* Corner badge: only rendered once there is something to count. */
 .hud-count {
-  min-width: 22px;
-  height: 22px;
-  padding: 0 6px;
+  position: absolute;
+  top: 2px;
+  right: 1px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
   border-radius: 999px;
   background: var(--forest);
   color: var(--cream);
-  font-size: 10.5px;
+  font-size: 9px;
   font-weight: 800;
   line-height: 1;
+  letter-spacing: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  box-shadow: 0 0 0 2px rgba(251, 247, 238, 0.92);
 }
 
+/* Objective: one slim strip; tap opens the Stations panel for the full picture. */
 .objective-card {
   position: absolute;
-  top: 92px;
+  top: 76px;
   left: 18px;
-  width: min(344px, calc(100vw - 36px));
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  padding: 13px 15px 11px;
-  border-radius: 20px;
-  border: 1.5px solid rgba(23, 59, 48, 0.11);
-  background: rgba(251, 247, 238, 0.88);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  box-shadow: 0 12px 30px rgba(23, 59, 48, 0.11);
+  align-items: center;
+  gap: 9px;
+  width: fit-content;
+  max-width: min(460px, calc(100vw - 24px));
+  min-height: 44px;
+  padding: 6px 12px 6px 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(23, 59, 48, 0.1);
+  background: rgba(251, 247, 238, 0.72);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 6px 18px rgba(23, 59, 48, 0.1);
   color: var(--ink);
   text-align: left;
   cursor: pointer;
   font-family: var(--font-body);
   pointer-events: auto;
-  transition: border-color 0.16s ease, transform 0.16s ease;
+  transition: border-color 0.16s ease, background-color 0.16s ease, opacity 0.3s ease;
 }
 
 .objective-card:hover {
   border-color: rgba(46, 94, 78, 0.38);
+  background: rgba(251, 247, 238, 0.9);
 }
 
 .objective-card:active {
-  transform: scale(0.995);
+  background: rgba(238, 231, 218, 0.92);
 }
 
 .objective-card .eyebrow {
+  flex: none;
   color: var(--coral-deep);
-  margin: 0 0 1px;
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
 }
 
 .objective-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  min-width: 0;
   font-family: var(--font-display);
-  font-size: 19px;
+  font-size: 15.5px;
   font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: -0.012em;
+  line-height: 1.22;
+  letter-spacing: -0.01em;
   color: var(--forest);
 }
 
+.objective-text:has(.tr-en) {
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
 .objective-text .tr-en {
-  font-size: 0.8em;
-  margin-top: 1px;
+  font-size: 0.82em;
+  font-weight: 500;
 }
 
 .objective-foot {
-  width: 100%;
-  display: flex;
+  flex: none;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: 7px;
+  gap: 8px;
 }
 
 .objective-steps {
-  font-size: 11.5px;
+  font-size: 10.5px;
   font-weight: 800;
   color: #5e7168;
   letter-spacing: 0.01em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.objective-go {
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: #72837a;
+}
+
+.objective-go .icon {
+  width: 15px;
+  height: 15px;
 }
 
 .mini-progress {
-  width: 96px;
-  height: 6px;
+  width: 44px;
+  height: 5px;
   flex: none;
   border-radius: 999px;
-  background: #e3dac9;
+  background: rgba(23, 59, 48, 0.12);
   overflow: hidden;
 }
 
@@ -406,78 +447,119 @@ button:disabled {
   transition: width 0.35s ease;
 }
 
+/* Hand: a small chip only while something is held. */
 .hand-card {
   position: absolute;
   left: 18px;
   bottom: 18px;
-  width: 302px;
   display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: 8px;
-  padding: 12px 14px;
-  border-radius: 20px;
-  border: 1.5px solid rgba(23, 59, 48, 0.11);
-  background: rgba(251, 247, 238, 0.9);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  box-shadow: 0 12px 30px rgba(23, 59, 48, 0.12);
-  pointer-events: auto;
+  /* On desktop the centered Interact pill sits at bottom middle: stay clear of it. */
+  max-width: min(340px, calc(50vw - 204px));
+  min-height: 44px;
+  padding: 5px 6px;
+  border-radius: 16px;
+  border: 1px solid rgba(23, 59, 48, 0.1);
+  background: rgba(251, 247, 238, 0.76);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 6px 18px rgba(23, 59, 48, 0.1);
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+/* Empty hands: keep the aria-live region announceable, show nothing. */
+.hand-card:not(.has-item) {
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 .hand-card .eyebrow {
-  color: #6e7d75;
-  margin: 0;
+  display: none;
 }
 
 .hand-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
 }
 
 .hand-swatch {
-  width: 42px;
-  height: 42px;
+  width: 32px;
+  height: 32px;
   flex: none;
-  border-radius: 13px;
-  border: 2px solid rgba(30, 43, 38, 0.13);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 4px 8px rgba(23, 59, 48, 0.1);
+  border-radius: 10px;
+  border: 1.5px solid rgba(30, 43, 38, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
   background: var(--sage);
-}
-
-.hand-swatch.is-empty {
-  background: repeating-linear-gradient(45deg, #eae2d4 0 6px, #f6f1e7 6px 12px);
 }
 
 .hand-info {
   min-width: 0;
-  flex: 1;
 }
 
 .hand-name {
   margin: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  overflow: hidden;
   font-family: var(--font-display);
-  font-size: 16px;
+  font-size: 13.5px;
   font-weight: 650;
   line-height: 1.15;
   color: var(--forest);
 }
 
 .hand-desc {
-  margin: 2px 0 0;
-  font-size: 11.5px;
-  line-height: 1.35;
+  margin: 1px 0 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  overflow: hidden;
+  font-size: 10.5px;
+  line-height: 1.3;
   color: #5d6f66;
+}
+
+.hand-name:has(.tr-en),
+.hand-desc:has(.tr-en) {
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.hand-name .tr-en {
+  font-size: 0.85em;
+  font-weight: 550;
 }
 
 .hand-desc:empty {
   display: none;
 }
 
-.hand-drop {
-  width: 100%;
-  margin-top: 1px;
+.hand-card .hand-drop {
+  flex: none;
+  min-height: 44px;
+  padding: 0 13px;
+  border-radius: 12px;
+  font-size: 12.5px;
+  pointer-events: auto;
 }
 
 /* D-pad: touch / narrow screens only */
@@ -493,11 +575,11 @@ button:disabled {
   grid-template-rows: repeat(3, 1fr);
   gap: 2px;
   border-radius: 50%;
-  border: 1.5px solid rgba(23, 59, 48, 0.12);
-  background: rgba(251, 247, 238, 0.74);
+  border: 1px solid rgba(23, 59, 48, 0.1);
+  background: rgba(251, 247, 238, 0.5);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
-  box-shadow: 0 12px 30px rgba(23, 59, 48, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  box-shadow: 0 8px 22px rgba(23, 59, 48, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.55);
   pointer-events: auto;
   user-select: none;
   -webkit-user-select: none;
@@ -510,10 +592,10 @@ button:disabled {
   min-width: 44px;
   min-height: 44px;
   border-radius: 50%;
-  border: 1.5px solid rgba(23, 59, 48, 0.13);
-  background: var(--cream);
+  border: 1px solid rgba(23, 59, 48, 0.12);
+  background: rgba(251, 247, 238, 0.9);
   color: var(--forest);
-  box-shadow: 0 3px 0 rgba(23, 59, 48, 0.13);
+  box-shadow: 0 2px 0 rgba(23, 59, 48, 0.12);
   cursor: pointer;
   touch-action: none;
   transition: transform 0.08s ease, background-color 0.1s ease, color 0.1s ease;
@@ -3419,51 +3501,30 @@ button.log-card:active { transform: scale(0.996); }
 }
 
 @media (max-width: 860px) {
-  .hud-top { top: 12px; left: 12px; right: 12px; gap: 8px; }
-
-  .brand {
-    min-height: 48px;
-    padding: 5px 12px 5px 6px;
-    gap: 8px;
-    border-radius: 16px;
-  }
-
-  .brand-mark { width: 36px; height: 36px; border-radius: 11px; }
-  .brand-mark .icon { width: 20px; height: 20px; }
-  .brand-title { font-size: 15px; }
-  .brand-sub { font-size: 9.5px; }
-
-  .hud-actions { padding: 4px; border-radius: 15px; }
-  .hud-btn { min-height: 44px; padding: 0 9px; gap: 5px; font-size: 12px; }
-  .hud-btn-icon { width: 44px; padding: 0; }
+  .hud-top { top: 12px; left: 12px; right: 12px; gap: 6px; }
 
   .objective-card {
     top: 74px;
     left: 12px;
-    width: min(304px, calc(100vw - 24px));
-    padding: 11px 13px 10px;
-    border-radius: 17px;
+    max-width: calc(100vw - 24px);
+    padding: 6px 10px 6px 12px;
+    gap: 8px;
   }
 
-  .objective-text { font-size: 16.5px; }
-  .objective-foot { margin-top: 6px; }
-  .mini-progress { width: 84px; }
+  .objective-text { font-size: 14.5px; }
+  .mini-progress { width: 36px; }
 
+  /* Leaves room for the D-pad (148px + right gutter) on the same row. */
   .hand-card {
     left: 12px;
     bottom: max(14px, env(safe-area-inset-bottom));
-    width: min(174px, 45vw);
-    padding: 9px 10px;
-    gap: 6px;
-    border-radius: 17px;
+    max-width: min(280px, calc(100vw - 188px));
+    padding: 5px;
   }
 
-  .hand-card .eyebrow { font-size: 9px; }
-  .hand-swatch { width: 32px; height: 32px; border-radius: 10px; }
-  .hand-name { font-size: 12.5px; line-height: 1.18; }
+  .hand-name { font-size: 12.5px; }
   .hand-desc { display: none; }
-  .hand-drop { min-height: 36px; padding: 5px 8px; font-size: 11.5px; border-radius: 10px; }
-  .hand-drop .icon { width: 15px; height: 15px; }
+  .hand-card .hand-drop { padding: 0 11px; font-size: 12px; }
 
   .interact-btn {
     left: auto;
@@ -3503,9 +3564,12 @@ button.log-card:active { transform: scale(0.996); }
 }
 
 @media (max-width: 600px) {
-  .hud-btn-text { display: none; }
-  .hud-btn { width: 44px; padding: 0; }
-  .objective-card { top: 70px; }
+  .brand { padding: 5px 10px 5px 5px; }
+  .brand-title { display: none; }
+  .brand-sub { font-size: 9px; letter-spacing: 0.05em; }
+  .objective-card .eyebrow,
+  .objective-go { display: none; }
+
   .modal[data-kind='log'],
   .modal[data-kind='tray'] { width: 100%; }
 
@@ -3603,15 +3667,21 @@ button.log-card:active { transform: scale(0.996); }
 }
 
 @media (max-height: 560px) and (max-width: 900px) {
-  .objective-card { top: 66px; width: 240px; padding: 8px 11px; }
-  .objective-text { font-size: 14px; }
-  .objective-foot { margin-top: 4px; }
-  .hand-card { width: 150px; padding: 7px 8px; bottom: 10px; }
-  .hand-card .eyebrow { display: none; }
   .dpad { width: 128px; height: 128px; bottom: 10px; right: 10px; }
   .dpad-btn { min-width: 38px; min-height: 38px; }
   .interact-btn { bottom: 146px; }
   .toast-layer { padding-bottom: 190px; }
+}
+
+@media (max-width: 400px) {
+  /* Too narrow for swatch + name + "Put down": the swatch + action are enough. */
+  .hand-card:has(.hand-drop:not([hidden])) .hand-info { display: none; }
+}
+
+@media (max-width: 380px) {
+  .brand { padding: 5px 10px; }
+  .brand-mark { display: none; }
+  .hud-actions { padding: 3px; gap: 0; }
 }
 
 /* ── Reduced motion ─────────────────────────────────────────────────────── */
@@ -3642,6 +3712,8 @@ button.log-card:active { transform: scale(0.996); }
   .btn,
   .interact-btn,
   .objective-card,
+  .brand,
+  .hand-card,
   .temp-marker,
   .progress-fill,
   .mini-fill {

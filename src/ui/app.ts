@@ -34,6 +34,9 @@ const playRoomNumber = (room: PlayRoom): number =>
 const nextRoomOf = (room: PlayRoom): RoomId =>
   room === 'room1' ? 'room2' : room === 'room2' ? 'room3' : 'vault';
 
+// Idle time before the HUD info fades back and lets the room take over.
+const HUD_IDLE_MS = 5000;
+
 export class App {
   private readonly root: HTMLElement;
   private readonly store: GameStore;
@@ -44,6 +47,7 @@ export class App {
   private labelsEl!: HTMLElement;
   private hudEl!: HTMLElement;
   private roomChipEl!: HTMLElement;
+  private objectiveBtnEl!: HTMLButtonElement;
   private objectiveTextEl!: HTMLElement;
   private stepsTextEl!: HTMLElement;
   private miniFillEl!: HTMLElement;
@@ -83,6 +87,7 @@ export class App {
 
   private nearby: string | null = null;
   private toastTimer = 0;
+  private idleTimer = 0;
   private vaultArmed = false;
 
   constructor(root: HTMLElement) {
@@ -115,6 +120,7 @@ export class App {
     this.destroyed = true;
     this.unsub();
     if (this.toastTimer) window.clearTimeout(this.toastTimer);
+    if (this.idleTimer) window.clearTimeout(this.idleTimer);
     this.cleanupModal?.();
     this.cleanupModal = null;
     this.world?.destroy();
@@ -141,15 +147,15 @@ export class App {
           </div>
           <nav class="hud-actions" data-i18n-aria="menu" aria-label="Menu">
             <button type="button" class="hud-btn" data-hud="stations" data-el="stationsBtn" data-i18n-aria="stationListTitle">
-              ${icon('stations')}<span class="hud-btn-text" data-i18n="stationList"></span>
+              ${icon('stations')}
             </button>
             <button type="button" class="hud-btn" data-hud="tray" data-el="trayBtn">
-              ${icon('sample')}<span class="hud-btn-text" data-i18n="sampleTray"></span><span class="hud-count" data-el="trayCount"></span>
+              ${icon('sample')}<span class="hud-count" data-el="trayCount" hidden></span>
             </button>
             <button type="button" class="hud-btn" data-hud="log" data-el="logBtn">
-              ${icon('book')}<span class="hud-btn-text" data-i18n="incidentLog"></span><span class="hud-count" data-el="logCount"></span>
+              ${icon('book')}<span class="hud-count" data-el="logCount" hidden></span>
             </button>
-            <button type="button" class="hud-btn hud-btn-icon" data-hud="menu" data-i18n-aria="menu">
+            <button type="button" class="hud-btn" data-hud="menu" data-i18n-aria="menu">
               ${icon('menu')}
             </button>
           </nav>
@@ -161,6 +167,7 @@ export class App {
             <span class="objective-steps" data-el="stepsText"></span>
             <span class="mini-progress" aria-hidden="true"><span class="mini-fill" data-el="miniFill"></span></span>
           </span>
+          <span class="objective-go" aria-hidden="true">${icon('right')}</span>
         </button>
         <aside class="hand-card" data-el="handCard" aria-live="polite">
           <span class="eyebrow" data-i18n="handLabel"></span>
@@ -209,6 +216,7 @@ export class App {
     this.labelsEl = qs(this.root, '[data-el="labels"]');
     this.hudEl = qs(this.root, '[data-el="hud"]');
     this.roomChipEl = qs(this.root, '[data-el="roomChip"]');
+    this.objectiveBtnEl = qs<HTMLButtonElement>(this.root, '[data-el="objective"]');
     this.objectiveTextEl = qs(this.root, '[data-el="objectiveText"]');
     this.stepsTextEl = qs(this.root, '[data-el="stepsText"]');
     this.miniFillEl = qs(this.root, '[data-el="miniFill"]');
@@ -236,6 +244,13 @@ export class App {
 
   private bindEvents(): void {
     this.root.addEventListener('click', (event) => this.onRootClick(event));
+
+    // Any pointer, key or focus activity brings the faded HUD info back.
+    const wake = (): void => this.wakeHud();
+    this.root.addEventListener('pointerdown', wake, { passive: true });
+    this.root.addEventListener('pointermove', wake, { passive: true });
+    window.addEventListener('keydown', wake);
+    this.root.addEventListener('focusin', wake);
 
     // Backdrop click closes dismissible modals.
     this.overlay.addEventListener('click', (event) => {
@@ -285,7 +300,11 @@ export class App {
     });
     this.root.querySelectorAll<HTMLElement>('[data-i18n-aria]').forEach((el) => {
       const key = el.dataset.i18nAria;
-      if (key) el.setAttribute('aria-label', t(key as UiKey));
+      if (!key) return;
+      const label = t(key as UiKey);
+      el.setAttribute('aria-label', label);
+      // The icon rail has no visible text, so mirror the name as a hover tooltip.
+      if (el instanceof HTMLButtonElement) el.title = label;
     });
     this.canvasEl.setAttribute('aria-label', t('appTitle'));
   }
@@ -440,6 +459,7 @@ export class App {
       this.renderVault();
     }
     this.syncLayers();
+    this.wakeHud();
     const target = this.lastFocus;
     this.lastFocus = null;
     if (target && target.isConnected && target.getClientRects().length > 0) {
@@ -492,6 +512,7 @@ export class App {
     switch (event.type) {
       case 'change':
         this.renderChrome();
+        this.syncLayers();
         break;
       case 'tick':
         break;
@@ -536,6 +557,22 @@ export class App {
 
   // ── Chrome (HUD) ──────────────────────────────────────────────────────────
 
+  /** Bring the HUD info to full strength and restart the idle countdown. */
+  private wakeHud(): void {
+    this.hudEl.classList.remove('is-idle');
+    if (this.idleTimer) window.clearTimeout(this.idleTimer);
+    this.idleTimer = window.setTimeout(() => this.hudIdleCheck(), HUD_IDLE_MS);
+  }
+
+  private hudIdleCheck(): void {
+    this.idleTimer = 0;
+    const s = this.store.state;
+    // boot layer still connected = world loading; is-behind = intro/modal/fatal.
+    const onScreen = !this.bootEl.isConnected && s.room !== 'vault' && !this.hudEl.classList.contains('is-behind');
+    if (onScreen) this.hudEl.classList.add('is-idle');
+    else this.wakeHud(); // re-arm until the HUD is actually on screen
+  }
+
   private renderChrome(): void {
     const s = this.store.state;
     const room = s.room;
@@ -557,6 +594,8 @@ export class App {
       this.stepsTextEl.textContent = t('stepsCount', { done, total: steps.length });
       this.miniFillEl.style.width = `${steps.length ? Math.round((done / steps.length) * 100) : 0}%`;
     }
+    // Full objective as a hover tooltip in case the slim pill clamps it.
+    this.objectiveBtnEl.title = s.lang === 'both' ? '' : (this.objectiveTextEl.textContent ?? '').trim();
 
     const hand = s.hand;
     if (hand) {
@@ -576,12 +615,16 @@ export class App {
       this.dropBtnEl.hidden = true;
     }
 
-    const sampleTotal = Object.keys(SAMPLES).length;
-    this.trayCountEl.textContent = `${s.samples.length}/${sampleTotal}`;
     const distinctIncidents = new Set(s.incidents.map((i) => i.incident)).size;
-    this.logCountEl.textContent = String(distinctIncidents);
+    this.trayCountEl.textContent = s.samples.length ? String(s.samples.length) : '';
+    this.trayCountEl.hidden = s.samples.length === 0;
+    this.logCountEl.textContent = distinctIncidents ? String(distinctIncidents) : '';
+    this.logCountEl.hidden = distinctIncidents === 0;
     this.trayBtnEl.setAttribute('aria-label', `${t('sampleTray')}: ${t('sampleCount', { n: s.samples.length })}`);
+    this.trayBtnEl.title = t('sampleTray');
     this.logBtnEl.setAttribute('aria-label', `${t('incidentLogTitle')}: ${t('incidentCount', { n: distinctIncidents })}`);
+    this.logBtnEl.title = t('incidentLog');
+    this.wakeHud();
   }
 
   private setNearby(id: string | null): void {
@@ -591,6 +634,7 @@ export class App {
   }
 
   private updateInteract(): void {
+    this.wakeHud();
     const s = this.store.state;
     const id = this.nearby;
     const stations = s.room === 'vault' ? [] : STATIONS[s.room];
@@ -816,6 +860,7 @@ export class App {
   // ── Toast ─────────────────────────────────────────────────────────────────
 
   private toast(message: string, tone: ToastTone = 'info', durationMs = 3200): void {
+    this.wakeHud();
     if (this.toastTimer) window.clearTimeout(this.toastTimer);
     const el = this.toastEl;
     el.textContent = message;
