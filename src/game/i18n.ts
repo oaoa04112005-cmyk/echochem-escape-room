@@ -543,6 +543,72 @@ export const UI = {
   vaultRestart: { id: 'Main ulang', en: 'Play again' },
   vaultNote: { id: 'Simulasi edukatif, bukan pengganti praktikum atau pelatihan K3 resmi.', en: 'An educational simulation, not a substitute for a lab or official safety training.' },
 
+  // ── Direct-manipulation hints ───────────────────────────────────────────
+  ixCutHint: {
+    id: 'Usapkan pisau melintasi kubis (atau ketuk)',
+    en: 'Swipe the knife across the cabbage (or tap)',
+  },
+  ixStoveHint: {
+    id: 'Seret kenop untuk mengatur api; ketuk panci untuk menyentuhnya',
+    en: 'Drag the knob to set the heat; tap the pot to touch it',
+  },
+  ixStoveAddHint: {
+    id: 'Ketuk atau seret kubis cincang ke dalam panci',
+    en: 'Tap or drag the chopped cabbage into the pot',
+  },
+  ixWasteIndicatorHint: {
+    id: 'Ketuk botol indikator untuk meneteskan ke dalam gelas',
+    en: 'Tap the indicator bottle to drip into the beaker',
+  },
+  ixWasteDisposeHint: {
+    id: 'Seret gelas ke wastafel untuk membuang limbah',
+    en: 'Drag the beaker to the sink to dispose of the waste',
+  },
+  ixFilterHint: {
+    id: 'Usap kipas untuk mendinginkan minyak; seret wadah minyak ke corong untuk menyaring',
+    en: 'Swipe the fan to cool the oil; drag the oil jug into the funnel to filter',
+  },
+  ixScaleHint: {
+    id: 'Ketuk TARE pada timbangan, lalu seret sampel ke atas piring',
+    en: 'Tap TARE on the scale, then drag the sample onto the pan',
+  },
+  ixLyeHint: {
+    id: 'Seret sendok NaOH ke gelas (3 bagian), lalu usap bolak-balik untuk mengaduk',
+    en: 'Drag the NaOH spoon into the beaker (3 parts), then swipe back and forth to stir',
+  },
+  ixHotplateHint: {
+    id: 'Seret pengatur panas untuk mengatur suhu, lalu usap di dalam panci untuk mengaduk',
+    en: 'Drag the heat control to set the temperature, then swipe inside the pot to stir',
+  },
+  ixSinkHint: {
+    id: 'Usap tangan di bawah keran untuk membasuh, lalu usap kain untuk mengeringkan',
+    en: 'Swipe your hands under the tap to wash, then swipe the cloth to dry',
+  },
+  ixPanelHint: {
+    id: 'Balik sakelar pemutus pada panel listrik (seret atau ketuk)',
+    en: 'Flip the breaker switches on the panel (drag or tap)',
+  },
+  ixHoodHint: {
+    id: 'Ketuk kipas untuk menyalakan ventilasi, lalu seret sash ke posisi kerja dan tutup',
+    en: 'Tap the fan to turn on ventilation, then drag the sash to working and closed positions',
+  },
+  ixBottlesHint: {
+    id: 'Ketuk tiap botol untuk membaca labelnya',
+    en: 'Tap each bottle to read its label',
+  },
+  ixStorageHint: {
+    id: 'Seret botol ke rak yang sesuai',
+    en: 'Drag each bottle into the matching rack',
+  },
+  ixLabelHint: {
+    id: 'Seret stiker label ke botol',
+    en: 'Drag the label sticker onto the bottle',
+  },
+  ixMixHint: {
+    id: 'Seret botol ke gelas untuk mencampurnya',
+    en: 'Drag a bottle into the beaker to mix them',
+  },
+
   // ── Errors & loading ─────────────────────────────────────────────────────
   webglErrorTitle: { id: 'WebGL tidak tersedia', en: 'WebGL is not available' },
   webglErrorBody: {

@@ -1,5 +1,6 @@
 import { room1PanelRenderers } from './panelsRoom1';
 import { room2PanelRenderers } from './panelsRoom2';
+import { room2ExtraPanelRenderers } from './panelsRoom2B';
 import { room3PanelRenderers } from './panelsRoom3';
 import type { ModalRenderer } from './types';
 
@@ -7,6 +8,7 @@ import type { ModalRenderer } from './types';
 export const STATION_PANELS: Record<string, ModalRenderer> = {
   ...room1PanelRenderers,
   ...room2PanelRenderers,
+  ...room2ExtraPanelRenderers,
   ...room3PanelRenderers,
 };
 

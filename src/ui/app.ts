@@ -770,7 +770,8 @@ export class App {
         return;
       }
       case 'board':
-        this.boardAction();
+        if (this.store.state.hand === 'cabbage') this.openModal({ kind: 'station', stationId: 'board' });
+        else this.boardAction();
         return;
       case 'cloth':
         this.clothAction();

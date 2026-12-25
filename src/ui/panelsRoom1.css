@@ -1,0 +1,1367 @@
+/* Room 1 direct-manipulation panels: stove, waste bench, cutting board. */
+
+.modal-stove [hidden],
+.modal-waste [hidden],
+.modal-board [hidden] {
+  display: none !important;
+}
+
+.modal-stove :is(.ix-pot-btn, .ix-heat-dial, .ix-cabbage-token),
+.modal-waste :is(.ix-bottle, .ix-beaker-btn, .ix-sink-btn),
+.modal-board .ix-board-stage {
+  appearance: none;
+  -webkit-appearance: none;
+  font: inherit;
+  color: inherit;
+  margin: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.modal-stove :is(.ix-pot-btn, .ix-heat-dial, .ix-cabbage-token):focus-visible,
+.modal-waste :is(.ix-bottle, .ix-beaker-btn, .ix-sink-btn):focus-visible,
+.modal-board .ix-board-stage:focus-visible {
+  outline: 3px solid rgba(46, 94, 78, 0.55);
+  outline-offset: 3px;
+}
+
+/* ── Stove & pot scene ─────────────────────────────────────────────────── */
+
+.modal-stove .ix-counter {
+  position: relative;
+}
+
+.modal-stove .ix-stove-scene {
+  position: relative;
+  margin: 4px 0 10px;
+  padding: 28px 12px 14px;
+  border-radius: 20px;
+  border: 1.5px solid rgba(23, 59, 48, 0.12);
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, 0.68), transparent 62%),
+    linear-gradient(180deg, #f6efe3 0%, #efe5d4 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  overflow: hidden;
+}
+
+.modal-stove .ix-stove-scene::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 16px;
+  background: linear-gradient(180deg, rgba(185, 130, 90, 0.24), rgba(185, 130, 90, 0.08));
+  border-top: 1px solid rgba(185, 130, 90, 0.3);
+  pointer-events: none;
+}
+
+.modal-stove .ix-stove-unit {
+  position: relative;
+  z-index: 1;
+  width: min(220px, 90%);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.modal-stove :is(.ix-pot-btn, .ix-pot-static) {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: 168px;
+  max-width: 100%;
+  height: 112px;
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  background: transparent;
+  touch-action: manipulation;
+}
+
+.modal-stove .ix-pot-btn {
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.modal-stove .ix-pot-btn:active {
+  transform: scale(0.985);
+}
+
+.modal-stove .ix-pot-art {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 148px;
+  height: 108px;
+  transform: translateX(-50%);
+  display: block;
+  pointer-events: none;
+}
+
+.modal-stove .ix-pot-handle {
+  position: absolute;
+  bottom: 66px;
+  width: 18px;
+  height: 11px;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #b9c6c1, #8f9d98);
+  border: 1.5px solid rgba(30, 43, 38, 0.32);
+}
+
+.modal-stove .ix-pot-handle-l {
+  left: 0;
+}
+
+.modal-stove .ix-pot-handle-r {
+  right: 0;
+}
+
+.modal-stove .ix-pot-rim {
+  position: absolute;
+  left: 5px;
+  bottom: 82px;
+  width: 138px;
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #eef3f1, #b9c6c1);
+  border: 2px solid rgba(30, 43, 38, 0.32);
+  z-index: 2;
+}
+
+.modal-stove .ix-pot-vessel {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  width: 124px;
+  height: 80px;
+  transform: translateX(-50%);
+  border-radius: 10px 10px 24px 24px;
+  background: linear-gradient(105deg, #dbe4e0 0%, #b9c6c1 44%, #97a5a0 100%);
+  border: 2px solid rgba(30, 43, 38, 0.36);
+  box-shadow: inset 0 6px 8px rgba(255, 255, 255, 0.35), 0 8px 14px rgba(23, 59, 48, 0.18);
+  overflow: hidden;
+  transition: box-shadow 0.18s ease;
+}
+
+.modal-stove .ix-stove-scene.is-drop-ready .ix-pot-vessel {
+  box-shadow: 0 0 0 4px rgba(107, 63, 153, 0.35), inset 0 6px 8px rgba(255, 255, 255, 0.35),
+    0 8px 14px rgba(23, 59, 48, 0.18);
+}
+
+.modal-stove .ix-pot-water {
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  bottom: 5px;
+  height: 50px;
+  border-radius: 4px 4px 18px 18px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #cfe3ee, #a9c6d8);
+  transition: background 0.35s ease;
+}
+
+.modal-stove .ix-pot-water.has-cabbage {
+  background: linear-gradient(180deg, #c8b1e2, #9a7fc4);
+}
+
+.modal-stove .ix-pot-water::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.45);
+}
+
+.modal-stove .ix-pot-cabbage {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.modal-stove .ix-pot-cabbage i {
+  position: absolute;
+  width: 18px;
+  height: 10px;
+  border-radius: 6px 8px 5px 9px;
+  background: linear-gradient(140deg, #a173c8, #7c4aa0);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  opacity: 0.92;
+}
+
+.modal-stove .ix-pot-cabbage i:nth-child(1) {
+  left: 10%;
+  bottom: 7px;
+  transform: rotate(-12deg);
+}
+
+.modal-stove .ix-pot-cabbage i:nth-child(2) {
+  left: 32%;
+  bottom: 4px;
+  transform: rotate(9deg);
+}
+
+.modal-stove .ix-pot-cabbage i:nth-child(3) {
+  left: 54%;
+  bottom: 8px;
+  transform: rotate(-6deg);
+}
+
+.modal-stove .ix-pot-cabbage i:nth-child(4) {
+  left: 74%;
+  bottom: 5px;
+  transform: rotate(14deg);
+}
+
+.modal-stove .ix-pot-cabbage i:nth-child(5) {
+  left: 44%;
+  bottom: 18px;
+  transform: rotate(4deg);
+}
+
+.modal-stove .ix-bubble {
+  position: absolute;
+  bottom: 3px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.74);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+  opacity: 0;
+}
+
+.modal-stove .ix-b1 {
+  left: 16%;
+  width: 8px;
+  height: 8px;
+}
+
+.modal-stove .ix-b2 {
+  left: 36%;
+  width: 6px;
+  height: 6px;
+  animation-delay: 0.35s;
+}
+
+.modal-stove .ix-b3 {
+  left: 56%;
+  width: 9px;
+  height: 9px;
+  animation-delay: 0.6s;
+}
+
+.modal-stove .ix-b4 {
+  left: 76%;
+  width: 6px;
+  height: 6px;
+  animation-delay: 0.2s;
+}
+
+.modal-stove .ix-steam {
+  position: absolute;
+  left: 50%;
+  bottom: 88px;
+  width: 84px;
+  height: 44px;
+  transform: translateX(-50%);
+  display: block;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.modal-stove .ix-steam i {
+  position: absolute;
+  bottom: 0;
+  width: 10px;
+  height: 24px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.85));
+  filter: blur(1px);
+  opacity: 0;
+}
+
+.modal-stove .ix-steam i:nth-child(1) {
+  left: 14px;
+}
+
+.modal-stove .ix-steam i:nth-child(2) {
+  left: 38px;
+  height: 30px;
+  animation-delay: 0.7s;
+}
+
+.modal-stove .ix-steam i:nth-child(3) {
+  left: 60px;
+  animation-delay: 1.3s;
+}
+
+.modal-stove .ix-flames {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  margin-top: -8px;
+  transform-origin: 50% 100%;
+  opacity: 0;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.modal-stove .ix-stove-scene[data-heat='low'] .ix-flames {
+  opacity: 0.88;
+  transform: scale(0.72);
+}
+
+.modal-stove .ix-stove-scene[data-heat='medium'] .ix-flames {
+  opacity: 0.96;
+  transform: scale(0.92);
+}
+
+.modal-stove .ix-stove-scene[data-heat='high'] .ix-flames {
+  opacity: 1;
+  transform: scale(1.12);
+}
+
+.modal-stove .ix-flame {
+  position: relative;
+  width: 18px;
+  height: 28px;
+  border-radius: 52% 48% 50% 50% / 68% 68% 32% 32%;
+  background: radial-gradient(ellipse at 50% 78%, #fbe9a9 0%, #f0c04e 34%, #e86a4a 74%, rgba(232, 106, 74, 0) 100%);
+  transform-origin: 50% 100%;
+  animation: ix-flicker 0.9s ease-in-out infinite alternate;
+}
+
+.modal-stove .ix-flame:nth-child(2) {
+  width: 20px;
+  height: 34px;
+  margin-top: -4px;
+  animation-delay: -0.3s;
+}
+
+.modal-stove .ix-flame:nth-child(3) {
+  height: 24px;
+  animation-delay: -0.55s;
+}
+
+.modal-stove .ix-stove-body {
+  position: relative;
+  z-index: 1;
+  width: 188px;
+  max-width: 100%;
+  height: 44px;
+  margin-top: -8px;
+  border-radius: 16px 16px 20px 20px;
+  background: linear-gradient(180deg, #2e5e4e 0%, #173b30 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.14), 0 10px 18px rgba(23, 59, 48, 0.22);
+}
+
+.modal-stove .ix-burner-ring {
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  width: 112px;
+  height: 16px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  border: 2px solid rgba(233, 180, 76, 0.55);
+  background: radial-gradient(ellipse at 50% 60%, rgba(232, 106, 74, 0.55), rgba(23, 59, 48, 0) 72%);
+  opacity: 0.4;
+  transition: opacity 0.25s ease;
+}
+
+.modal-stove .ix-stove-scene[data-heat='low'] .ix-burner-ring,
+.modal-stove .ix-stove-scene[data-heat='medium'] .ix-burner-ring,
+.modal-stove .ix-stove-scene[data-heat='high'] .ix-burner-ring {
+  opacity: 1;
+}
+
+.modal-stove .ix-grate {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  width: 92px;
+  height: 4px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: rgba(251, 247, 238, 0.2);
+}
+
+/* Heat dial */
+.modal-stove .ix-heat-dial {
+  display: block;
+  width: 100%;
+  margin: 2px 0 10px;
+  padding: 12px 18px 8px;
+  border: 1.5px solid rgba(23, 59, 48, 0.12);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #f3ecdf, #ebe2d1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  touch-action: pan-y;
+}
+
+.modal-stove .ix-dial-track {
+  position: relative;
+  display: block;
+  height: 34px;
+  margin: 0 10px 2px;
+}
+
+.modal-stove .ix-dial-rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 12px;
+  height: 10px;
+  border-radius: 999px;
+  background: #d8d1c2;
+  box-shadow: inset 0 1px 2px rgba(23, 59, 48, 0.22);
+}
+
+.modal-stove .ix-dial-fill {
+  position: absolute;
+  left: 0;
+  top: 12px;
+  width: 0%;
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #8fae9b, #e9b44c 55%, #e86a4a);
+  transition: width 0.16s ease;
+}
+
+.modal-stove .ix-dial-stop {
+  position: absolute;
+  top: 17px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: #fffdf7;
+  border: 2px solid rgba(23, 59, 48, 0.35);
+}
+
+.modal-stove .ix-dial-knob {
+  position: absolute;
+  top: 17px;
+  left: 0%;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle at 35% 30%, #fdfbf6, #e3d8c4 60%, #c7b79c);
+  border: 2px solid #173b30;
+  box-shadow: 0 4px 10px rgba(23, 59, 48, 0.28), inset 0 1px 0 #fff;
+  pointer-events: none;
+  transition: left 0.16s ease;
+}
+
+.modal-stove .ix-heat-dial.ix-grabbed .ix-dial-knob,
+.modal-stove .ix-heat-dial.ix-dragging .ix-dial-knob,
+.modal-stove .ix-heat-dial.is-adjusting .ix-dial-knob,
+.modal-stove .ix-heat-dial.ix-grabbed .ix-dial-fill,
+.modal-stove .ix-heat-dial.ix-dragging .ix-dial-fill,
+.modal-stove .ix-heat-dial.is-adjusting .ix-dial-fill {
+  transition: none;
+}
+
+.modal-stove .ix-dial-labels {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2px;
+  margin-top: 2px;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: #51635b;
+  text-align: center;
+}
+
+.modal-stove .ix-dial-labels > span:first-child {
+  text-align: left;
+}
+
+.modal-stove .ix-dial-labels > span:last-child {
+  text-align: right;
+}
+
+.modal-stove .ix-dial-labels .tr-en {
+  font-weight: 600;
+  opacity: 0.72;
+}
+
+.modal-stove .ix-gauge .progress {
+  margin: 6px 0 2px;
+}
+
+/* Chopped cabbage token (tap or drag into the pot) */
+.modal-stove .ix-cabbage-token {
+  position: absolute;
+  right: 10px;
+  bottom: 20px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  padding: 0;
+  border-radius: 18px;
+  border: 1.5px solid rgba(107, 63, 153, 0.35);
+  background: radial-gradient(circle at 35% 30%, #f3e9fa, #e3d2f0);
+  box-shadow: 0 6px 14px rgba(107, 63, 153, 0.18);
+  touch-action: none;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.modal-stove .ix-cabbage-token.ix-grabbed {
+  cursor: grabbing;
+  transition: none;
+  box-shadow: 0 14px 24px rgba(107, 63, 153, 0.28);
+  z-index: 5;
+}
+
+/* Let elementFromPoint hit the pot below the dragged token. */
+.modal-stove .ix-cabbage-token.ix-dragging {
+  pointer-events: none;
+}
+
+.modal-stove .ix-cabbage-art {
+  position: relative;
+  display: block;
+  width: 42px;
+  height: 34px;
+}
+
+.modal-stove .ix-cabbage-art i {
+  position: absolute;
+  width: 18px;
+  height: 13px;
+  border-radius: 6px 9px 5px 10px;
+  background: linear-gradient(140deg, #9a68bd, #7c4aa0);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.modal-stove .ix-cabbage-art i:nth-child(1) {
+  left: 2px;
+  top: 14px;
+  transform: rotate(-14deg);
+}
+
+.modal-stove .ix-cabbage-art i:nth-child(2) {
+  left: 14px;
+  top: 4px;
+  transform: rotate(8deg);
+}
+
+.modal-stove .ix-cabbage-art i:nth-child(3) {
+  left: 22px;
+  top: 16px;
+  transform: rotate(-4deg);
+}
+
+.modal-stove .ix-cabbage-art i:nth-child(4) {
+  left: 10px;
+  top: 20px;
+  transform: rotate(12deg);
+}
+
+/* ── Waste bench ───────────────────────────────────────────────────────── */
+
+.modal-waste .ix-waste-stage {
+  position: relative;
+  margin: 4px 0 11px;
+  padding: 12px 12px 10px;
+  border-radius: 20px;
+  border: 1.5px solid rgba(23, 59, 48, 0.1);
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.72), transparent 62%),
+    linear-gradient(180deg, #f8f3e9, #efe7d8);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+.modal-waste .ix-waste-bench {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.modal-waste .ix-waste-rack {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: clamp(8px, 5vw, 24px);
+  padding: 2px 6px 0;
+}
+
+.modal-waste .ix-bottle {
+  display: grid;
+  place-items: end center;
+  width: 60px;
+  height: 92px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  touch-action: none;
+  transition: transform 0.14s ease, filter 0.14s ease, opacity 0.18s ease;
+}
+
+.modal-waste .ix-bottle:not(:disabled):active {
+  cursor: grabbing;
+  transform: translateY(2px) scale(0.97);
+}
+
+.modal-waste .ix-bottle:disabled {
+  cursor: default;
+  opacity: 0.42;
+  filter: saturate(0.55);
+}
+
+.modal-waste .ix-bottle-art {
+  position: relative;
+  display: block;
+  width: 44px;
+  height: 84px;
+  pointer-events: none;
+}
+
+.modal-waste .ix-bottle-dropper {
+  display: none;
+  position: absolute;
+  left: 50%;
+  bottom: 72px;
+  width: 12px;
+  height: 9px;
+  transform: translateX(-50%);
+  border-radius: 6px 6px 3px 3px;
+  background: linear-gradient(180deg, #f08a6c, #d85b42);
+}
+
+.modal-waste .ix-bottle-indicator .ix-bottle-dropper {
+  display: block;
+}
+
+.modal-waste .ix-bottle-cap {
+  position: absolute;
+  left: 50%;
+  bottom: 63px;
+  width: 22px;
+  height: 10px;
+  transform: translateX(-50%);
+  border-radius: 4px 4px 2px 2px;
+  background: linear-gradient(180deg, #2e5e4e, #173b30);
+}
+
+.modal-waste .ix-bottle-indicator .ix-bottle-cap {
+  background: linear-gradient(180deg, #8f5bb8, #6b3f99);
+}
+
+.modal-waste .ix-bottle-naoh .ix-bottle-cap {
+  background: linear-gradient(180deg, #d99a2b, #b07a18);
+}
+
+.modal-waste .ix-bottle-hcl .ix-bottle-cap {
+  background: linear-gradient(180deg, #d86a50, #b8422b);
+}
+
+.modal-waste .ix-bottle-neck {
+  position: absolute;
+  left: 50%;
+  bottom: 54px;
+  width: 18px;
+  height: 10px;
+  transform: translateX(-50%);
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(100deg, #eef2f0, #c3cec9);
+  border: 1.5px solid rgba(30, 43, 38, 0.32);
+  border-bottom: 0;
+}
+
+.modal-waste .ix-bottle-body {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 0;
+  height: 56px;
+  border-radius: 10px 10px 14px 14px;
+  border: 2px solid rgba(30, 43, 38, 0.38);
+  background: linear-gradient(105deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.22));
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.22), 0 5px 10px rgba(23, 59, 48, 0.12);
+  overflow: hidden;
+}
+
+.modal-waste .ix-bottle-liquid {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 66%;
+  opacity: 0.88;
+}
+
+.modal-waste .ix-bottle-indicator .ix-bottle-liquid {
+  background: linear-gradient(180deg, #b084d4, #7c4aa0);
+}
+
+.modal-waste .ix-bottle-naoh .ix-bottle-liquid {
+  background: linear-gradient(180deg, #f3e4b8, #e2bf62);
+}
+
+.modal-waste .ix-bottle-hcl .ix-bottle-liquid {
+  background: linear-gradient(180deg, #f2a58f, #e07a62);
+}
+
+.modal-waste .ix-bottle-tag {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 14px;
+  display: grid;
+  place-items: center;
+  min-height: 24px;
+  padding: 2px 1px;
+  border-radius: 5px;
+  background: #fbf7ee;
+  color: #173b30;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.modal-waste .ix-bottle-tag .icon {
+  width: 13px;
+  height: 13px;
+  color: #7c4aa0;
+}
+
+.modal-waste .ix-waste-floor {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 2px;
+}
+
+.modal-waste .ix-beaker-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 108px;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  touch-action: none;
+}
+
+.modal-waste .ix-beaker-btn.ix-grabbed {
+  cursor: grabbing;
+}
+
+.modal-waste .ix-beaker-btn.ix-dragging .ix-waste-beaker {
+  opacity: 0.3;
+  transform: scale(0.96);
+}
+
+.modal-waste .ix-waste-beaker {
+  width: 78px;
+  height: 96px;
+  transform-origin: 50% 100%;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.modal-waste .ix-waste-beaker .lab-beaker-liquid {
+  transform-origin: 50% 100%;
+}
+
+.modal-waste .ix-beaker-drip {
+  position: absolute;
+  left: 50%;
+  top: 2px;
+  width: 28px;
+  height: 70px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.modal-waste .ix-beaker-drip i {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 8px;
+  height: 12px;
+  margin-left: -4px;
+  border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+  background: #8f5bb8;
+  opacity: 0;
+}
+
+.modal-waste .ix-beaker-drip i:nth-child(2) {
+  margin-left: 2px;
+  width: 6px;
+  height: 9px;
+}
+
+.modal-waste .ix-waste-stage[data-drip='indicator'] .ix-beaker-drip i {
+  background: linear-gradient(180deg, #b084d4, #6b3f99);
+}
+
+.modal-waste .ix-waste-stage[data-drip='naoh'] .ix-beaker-drip i {
+  background: linear-gradient(180deg, #f3e4b8, #d99a2b);
+}
+
+.modal-waste .ix-waste-stage[data-drip='hcl'] .ix-beaker-drip i {
+  background: linear-gradient(180deg, #f2a58f, #d85b42);
+}
+
+.modal-waste .ix-waste-stage.is-dripping .ix-beaker-drip i {
+  animation: ix-drip 0.55s cubic-bezier(0.4, 0.05, 0.8, 0.6) forwards;
+}
+
+.modal-waste .ix-waste-stage.is-dripping .ix-beaker-drip i:nth-child(2) {
+  animation-delay: 0.14s;
+}
+
+.modal-waste .ix-waste-stage.is-dripping .ix-waste-beaker .lab-beaker-liquid {
+  animation: ix-liquid-pop 0.45s ease;
+}
+
+.modal-waste .ix-drag-arrow {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding-bottom: 48px;
+  color: rgba(46, 94, 78, 0.42);
+}
+
+.modal-waste .ix-drag-arrow .icon {
+  width: 26px;
+  height: 26px;
+  animation: ix-nudge 1.8s ease-in-out infinite;
+}
+
+.modal-waste .ix-sink-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 100px;
+  max-width: 128px;
+  padding: 4px 4px 2px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  touch-action: manipulation;
+  transition: opacity 0.18s ease, filter 0.18s ease;
+}
+
+.modal-waste .ix-sink-btn:disabled {
+  cursor: default;
+  opacity: 0.45;
+  filter: saturate(0.55);
+}
+
+.modal-waste .ix-sink-art {
+  position: relative;
+  display: block;
+  width: 102px;
+  height: 64px;
+  transition: transform 0.16s ease, filter 0.16s ease;
+}
+
+.modal-waste .ix-sink-btn.is-drop-ready .ix-sink-art {
+  transform: translateY(-3px) scale(1.04);
+  filter: drop-shadow(0 6px 10px rgba(58, 155, 122, 0.35));
+}
+
+.modal-waste .ix-sink-basin {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 12px;
+  height: 42px;
+  border-radius: 8px 8px 22px 22px;
+  background: linear-gradient(180deg, #cdd7d2, #9aa7a3);
+  border: 2px solid rgba(30, 43, 38, 0.35);
+  box-shadow: inset 0 6px 8px rgba(23, 59, 48, 0.25);
+}
+
+.modal-waste .ix-sink-basin::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 9px;
+  width: 26px;
+  height: 11px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: #3b514a;
+  box-shadow: inset 0 3px 4px rgba(0, 0, 0, 0.4);
+}
+
+.modal-waste .ix-sink-faucet {
+  position: absolute;
+  right: 20px;
+  top: 0;
+  width: 26px;
+  height: 20px;
+  border-top: 4px solid #9aa7a3;
+  border-right: 4px solid #9aa7a3;
+  border-radius: 0 12px 0 0;
+}
+
+.modal-waste .ix-sink-faucet::after {
+  content: '';
+  position: absolute;
+  right: -6px;
+  top: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #9aa7a3;
+}
+
+.modal-waste .ix-sink-puddle {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 0;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(58, 155, 122, 0.24);
+}
+
+.modal-waste .ix-sink-label {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #3f5a50;
+  text-align: center;
+}
+
+.modal-waste .ix-sink-label .tr-en {
+  font-weight: 600;
+  opacity: 0.75;
+}
+
+.modal-waste .ix-waste-stage .beaker-readout {
+  margin-top: 8px;
+  padding: 9px 11px;
+  border-radius: 14px;
+  background: rgba(251, 247, 238, 0.72);
+  border: 1px solid rgba(23, 59, 48, 0.08);
+}
+
+.modal-waste .ix-waste-stage .ph-value {
+  font-size: 23px;
+}
+
+.modal-waste .ix-waste-stage[data-neutral='true'] .ix-sink-btn:not(:disabled) .ix-sink-basin {
+  box-shadow: 0 0 0 3px rgba(58, 155, 122, 0.24), inset 0 6px 8px rgba(23, 59, 48, 0.25);
+}
+
+.ix-beaker-ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 85;
+  transform: translate(-50%, -50%) rotate(-4deg);
+  pointer-events: none;
+  filter: drop-shadow(0 12px 16px rgba(23, 59, 48, 0.28));
+}
+
+/* ── Cutting board ─────────────────────────────────────────────────────── */
+
+.modal-board .ix-board-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 4px 0 2px;
+}
+
+.modal-board .ix-board-stage {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: clamp(196px, 46vw, 244px);
+  padding: 0;
+  border: 1.5px solid rgba(23, 59, 48, 0.12);
+  border-radius: 22px;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.78), transparent 60%),
+    linear-gradient(180deg, #f7f1e5 0%, #eadfcb 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  cursor: grab;
+  touch-action: pan-y;
+  --knife-x: 0px;
+}
+
+.modal-board .ix-board-stage.ix-grabbed,
+.modal-board .ix-board-stage:active {
+  cursor: grabbing;
+}
+
+.modal-board .ix-board-art {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+
+.modal-board .ix-board-table {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 34%;
+  background: linear-gradient(180deg, rgba(185, 130, 90, 0.28), rgba(185, 130, 90, 0.14));
+  border-top: 1px solid rgba(185, 130, 90, 0.32);
+}
+
+.modal-board .ix-board-plank {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  width: 82%;
+  height: 34%;
+  min-height: 66px;
+  max-height: 92px;
+  transform: translate(-50%, -50%) rotate(-2deg);
+  border-radius: 14px;
+  background: linear-gradient(100deg, #e2ba8c 0%, #cd9d6c 55%, #b9825a 100%);
+  border: 2px solid rgba(120, 78, 42, 0.45);
+  box-shadow: 0 12px 20px rgba(93, 58, 30, 0.22), inset 0 2px 0 rgba(255, 255, 255, 0.35);
+}
+
+.modal-board .ix-board-cabbage {
+  position: absolute;
+  left: 50%;
+  top: 49%;
+  display: block;
+  width: 108px;
+  height: 96px;
+  transform: translate(-50%, -54%);
+  transition: transform 0.22s ease, opacity 0.22s ease;
+}
+
+.modal-board .ix-board-cabbage i {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #b98ad8, #7c4aa0 65%, #5c3479);
+  box-shadow: inset -3px -4px 6px rgba(40, 20, 60, 0.3), inset 2px 2px 4px rgba(255, 255, 255, 0.25);
+}
+
+.modal-board .ix-board-cabbage i:nth-child(1) {
+  left: 14px;
+  top: 16px;
+  width: 66px;
+  height: 66px;
+}
+
+.modal-board .ix-board-cabbage i:nth-child(2) {
+  left: 0;
+  top: 30px;
+  width: 48px;
+  height: 48px;
+}
+
+.modal-board .ix-board-cabbage i:nth-child(3) {
+  right: 0;
+  top: 26px;
+  width: 52px;
+  height: 52px;
+}
+
+.modal-board .ix-board-cabbage i:nth-child(4) {
+  left: 26px;
+  top: 0;
+  width: 48px;
+  height: 48px;
+}
+
+.modal-board .ix-board-cabbage i:nth-child(5) {
+  left: 30px;
+  bottom: 0;
+  width: 46px;
+  height: 42px;
+}
+
+.modal-board .ix-board-stage[data-cuts='1'] .ix-board-cabbage {
+  transform: translate(-56%, -54%) scale(0.92) rotate(-4deg);
+}
+
+.modal-board .ix-board-stage[data-cuts='2'] .ix-board-cabbage {
+  transform: translate(-62%, -54%) scale(0.78) rotate(-8deg);
+}
+
+.modal-board .ix-board-stage[data-cuts='3'] .ix-board-cabbage {
+  transform: translate(-64%, -54%) scale(0.6) rotate(-10deg);
+  opacity: 0.35;
+}
+
+.modal-board .ix-board-shreds {
+  position: absolute;
+  left: 50%;
+  top: 54%;
+  display: block;
+  width: 66%;
+  height: 32%;
+  transform: translate(-24%, -42%);
+}
+
+.modal-board .ix-board-shreds i {
+  position: absolute;
+  width: 20px;
+  height: 8px;
+  border-radius: 5px 8px 5px 9px;
+  background: linear-gradient(120deg, #b98ad8, #8c5cb5);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.modal-board .ix-board-shreds i:nth-child(1) {
+  left: 2%;
+  top: 12%;
+  transform: rotate(-16deg);
+}
+
+.modal-board .ix-board-shreds i:nth-child(2) {
+  left: 12%;
+  top: 52%;
+  transform: rotate(10deg);
+}
+
+.modal-board .ix-board-shreds i:nth-child(3) {
+  left: 22%;
+  top: 22%;
+  transform: rotate(-6deg);
+  width: 16px;
+}
+
+.modal-board .ix-board-shreds i:nth-child(4) {
+  left: 30%;
+  top: 66%;
+  transform: rotate(14deg);
+}
+
+.modal-board .ix-board-shreds i:nth-child(5) {
+  left: 40%;
+  top: 8%;
+  transform: rotate(-10deg);
+  width: 17px;
+}
+
+.modal-board .ix-board-shreds i:nth-child(6) {
+  left: 48%;
+  top: 56%;
+  transform: rotate(6deg);
+}
+
+.modal-board .ix-board-shreds i:nth-child(7) {
+  left: 58%;
+  top: 20%;
+  transform: rotate(-18deg);
+}
+
+.modal-board .ix-board-shreds i:nth-child(8) {
+  left: 66%;
+  top: 70%;
+  transform: rotate(12deg);
+  width: 16px;
+}
+
+.modal-board .ix-board-shreds i:nth-child(9) {
+  left: 74%;
+  top: 14%;
+  transform: rotate(-8deg);
+}
+
+.modal-board .ix-board-shreds i:nth-child(10) {
+  left: 82%;
+  top: 52%;
+  transform: rotate(16deg);
+}
+
+.modal-board .ix-board-shreds i:nth-child(11) {
+  left: 90%;
+  top: 28%;
+  transform: rotate(-12deg);
+  width: 16px;
+}
+
+.modal-board .ix-board-shreds i:nth-child(12) {
+  left: 54%;
+  top: 82%;
+  transform: rotate(-4deg);
+}
+
+.modal-board .ix-board-stage[data-cuts='1'] .ix-board-shreds i:nth-child(-n + 4),
+.modal-board .ix-board-stage[data-cuts='2'] .ix-board-shreds i:nth-child(-n + 8),
+.modal-board .ix-board-stage[data-cuts='3'] .ix-board-shreds i {
+  opacity: 1;
+}
+
+.modal-board .ix-board-knife {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  display: block;
+  width: min(62%, 176px);
+  transform: translate(calc(var(--knife-x, 0px) - 50%), -50%) rotate(-9deg);
+  transition: transform 0.2s ease;
+  filter: drop-shadow(0 8px 8px rgba(23, 59, 48, 0.25));
+}
+
+.modal-board .ix-board-knife svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.modal-board .ix-board-stage.ix-dragging .ix-board-knife {
+  transition: none;
+}
+
+.modal-board .ix-board-stage.is-chopping .ix-board-knife {
+  animation: ix-chop 0.34s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+
+.modal-board .ix-cut-meter .progress {
+  margin: 2px 0 4px;
+}
+
+/* ── Keyframes ─────────────────────────────────────────────────────────── */
+
+@keyframes ix-flicker {
+  from {
+    transform: scaleY(0.92) scaleX(1.02) rotate(-2deg);
+  }
+  to {
+    transform: scaleY(1.06) scaleX(0.96) rotate(2deg);
+  }
+}
+
+@keyframes ix-bubble {
+  0% {
+    transform: translateY(0) scale(0.6);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(-44px) scale(1.05);
+    opacity: 0;
+  }
+}
+
+@keyframes ix-steam {
+  0% {
+    transform: translateY(4px) scaleX(0.8);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translateY(-26px) scaleX(1.25);
+    opacity: 0;
+  }
+}
+
+@keyframes ix-drip {
+  0% {
+    transform: translateY(0) scale(0.7);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(58px) scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes ix-liquid-pop {
+  50% {
+    transform: scaleY(1.06);
+  }
+}
+
+@keyframes ix-nudge {
+  0%,
+  100% {
+    transform: translateX(-3px);
+  }
+  50% {
+    transform: translateX(4px);
+  }
+}
+
+@keyframes ix-chop {
+  0% {
+    transform: translate(-74%, -50%) rotate(-13deg);
+  }
+  55% {
+    transform: translate(-28%, -50%) rotate(-4deg);
+  }
+  100% {
+    transform: translate(calc(var(--knife-x, 0px) - 50%), -50%) rotate(-9deg);
+  }
+}
+
+.modal-stove .ix-stove-scene[data-boil='simmer'] .ix-bubble {
+  animation: ix-bubble 1.8s ease-in infinite;
+}
+
+.modal-stove .ix-stove-scene[data-boil='boil'] .ix-bubble {
+  animation: ix-bubble 1.05s ease-in infinite;
+}
+
+.modal-stove .ix-stove-scene[data-boil='overheat'] .ix-bubble {
+  animation: ix-bubble 0.65s ease-in infinite;
+}
+
+.modal-stove .ix-stove-scene[data-boil='simmer'] .ix-steam i {
+  animation: ix-steam 2.6s ease-out infinite;
+  opacity: 0.35;
+}
+
+.modal-stove .ix-stove-scene[data-boil='boil'] .ix-steam i,
+.modal-stove .ix-stove-scene[data-boil='overheat'] .ix-steam i {
+  animation: ix-steam 1.9s ease-out infinite;
+  opacity: 0.85;
+}
+
+/* ── Reduced motion ────────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-stove .ix-flame,
+  .modal-stove .ix-bubble,
+  .modal-stove .ix-steam i,
+  .modal-waste .ix-beaker-drip i,
+  .modal-waste .ix-drag-arrow .icon,
+  .modal-board .ix-board-stage.is-chopping .ix-board-knife {
+    animation: none !important;
+  }
+
+  .modal-stove :is(.ix-heat-dial, .ix-dial-knob, .ix-dial-fill, .ix-flames, .ix-burner-ring, .ix-pot-water, .ix-cabbage-token, .ix-pot-vessel),
+  .modal-waste :is(.ix-bottle, .ix-beaker-btn, .ix-sink-art, .ix-sink-btn, .ix-waste-beaker),
+  .modal-board :is(.ix-board-cabbage, .ix-board-knife, .ix-board-shreds i) {
+    transition: none !important;
+  }
+}

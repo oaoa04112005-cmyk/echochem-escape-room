@@ -1,0 +1,1045 @@
+/* Room 3 hands-on stations: fume hood, bottle shelf, storage, label bench, mix bench. */
+
+.r3-hint {
+  margin: 4px 0 10px;
+}
+
+/* ── Shared bottle figure ───────────────────────────────────────────────── */
+
+.r3-bfig {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  flex: none;
+  filter: drop-shadow(0 5px 5px rgba(23, 59, 48, 0.13));
+}
+
+.r3-bfig-cap {
+  display: block;
+  width: 22px;
+  height: 9px;
+  border-radius: 4px 4px 2px 2px;
+  background: #8a9b93;
+}
+
+.r3-bfig-body {
+  width: 44px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px 8px 14px 14px;
+  border: 2.5px solid rgba(30, 43, 38, 0.36);
+  background: #fdfbf5;
+  color: #2e443c;
+  font-family: var(--font-body);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.r3-c-bleach .r3-bfig-cap { background: #c7a238; }
+.r3-c-bleach .r3-bfig-body { background: #f7edc7; border-color: #b9932e; color: #5c4a12; }
+.r3-c-acid .r3-bfig-cap { background: #d06a50; }
+.r3-c-acid .r3-bfig-body { background: #fbe3da; border-color: #c66048; color: #7e2d1b; }
+.r3-c-leftover .r3-bfig-cap { background: #9aa7a3; }
+.r3-c-leftover .r3-bfig-body { background: #f4f1ea; border-color: #97a39e; color: #55645d; }
+
+/* ── Fume hood ──────────────────────────────────────────────────────────── */
+
+.r3-hood {
+  margin: 4px 0 10px;
+  border-radius: 18px;
+  border: 2px solid #46645b;
+  background: #e7eeea;
+  box-shadow: 0 12px 24px rgba(23, 59, 48, 0.14);
+  overflow: hidden;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.r3-hood.is-good {
+  border-color: #2f7d5b;
+  box-shadow: 0 12px 26px rgba(47, 125, 91, 0.22);
+}
+
+.r3-hood-canopy {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 30px 9px 10px;
+  background: linear-gradient(180deg, #dfe9e4, #c9d9d2);
+  border-bottom: 2px solid #46645b;
+  color: #2c5046;
+}
+
+.r3-fan {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1.5px solid #78948a;
+  background: #f4f7f4;
+  color: #2c5046;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.r3-fan:hover {
+  border-color: var(--pine);
+  background: #ffffff;
+}
+
+.r3-fan[aria-pressed='true'] {
+  border-color: #3e9b72;
+  box-shadow: 0 0 0 3px rgba(62, 155, 114, 0.2);
+}
+
+.r3-rotor {
+  position: relative;
+  display: block;
+  width: 34px;
+  height: 34px;
+}
+
+.r3-rotor i {
+  position: absolute;
+  left: calc(50% - 3.5px);
+  top: calc(50% - 14px);
+  width: 7px;
+  height: 14px;
+  border-radius: 60% 60% 40% 40%;
+  background: #5f7c72;
+  transform-origin: 50% 100%;
+}
+
+.r3-rotor i:nth-child(1) { transform: rotate(0deg); }
+.r3-rotor i:nth-child(2) { transform: rotate(90deg); }
+.r3-rotor i:nth-child(3) { transform: rotate(180deg); }
+.r3-rotor i:nth-child(4) { transform: rotate(270deg); }
+
+.r3-rotor b {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  border-radius: 50%;
+  background: #2c5046;
+}
+
+.r3-hood.is-vent-on .r3-rotor {
+  animation: r3-spin 1.5s linear infinite;
+}
+
+.r3-hood-vent {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+}
+
+.r3-hood-vent-label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #2c5046;
+}
+
+.r3-hood-vent .chip {
+  min-height: 0;
+  padding: 2px 8px;
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.r3-hood-led {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #c7a15c;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.r3-hood.is-vent-on .r3-hood-led {
+  background: #3e9b72;
+  box-shadow: 0 0 0 4px rgba(62, 155, 114, 0.18), 0 0 12px rgba(62, 155, 114, 0.6);
+}
+
+.r3-hood.is-good .r3-hood-led {
+  animation: r3-glow 1.8s ease-in-out infinite;
+}
+
+.r3-hood-chamber {
+  position: relative;
+  height: 196px;
+  background: linear-gradient(180deg, #eff3ef, #d8e0db);
+  overflow: hidden;
+}
+
+.r3-hood-base {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  height: 22px;
+  background: linear-gradient(#5f7c72, #3e5a51);
+}
+
+.r3-hood-flask {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  z-index: 2;
+  width: 54px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  transform: translateX(-50%);
+  border-radius: 8px 8px 18px 18px;
+  border: 2px solid rgba(46, 94, 78, 0.4);
+  background: rgba(255, 255, 255, 0.48);
+  color: #2f5c50;
+}
+
+.r3-hood-flask .icon {
+  width: 30px;
+  height: 30px;
+}
+
+.r3-airflow {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.r3-airflow span {
+  position: absolute;
+  bottom: 30px;
+  width: 3px;
+  height: 36px;
+  border-radius: 99px;
+  background: linear-gradient(to top, rgba(46, 94, 78, 0), rgba(46, 94, 78, 0.55));
+  opacity: 0;
+}
+
+.r3-airflow span:nth-child(1) { left: 22%; }
+.r3-airflow span:nth-child(2) { left: 50%; height: 44px; }
+.r3-airflow span:nth-child(3) { left: 78%; }
+
+.r3-hood.is-vent-on .r3-airflow span {
+  animation: r3-rise 1.8s linear infinite;
+}
+
+.r3-hood.is-vent-on .r3-airflow span:nth-child(2) { animation-delay: 0.55s; }
+.r3-hood.is-vent-on .r3-airflow span:nth-child(3) { animation-delay: 1.1s; }
+
+.r3-sash {
+  --sash-up: 0;
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transform: translateY(calc(var(--sash-up) * -1%));
+  transition: transform 0.28s var(--ease-out);
+  will-change: transform;
+}
+
+.r3-sash.ix-grabbed {
+  cursor: grabbing;
+  transition: none;
+}
+
+.r3-hood.sash-open .r3-sash { --sash-up: 72; }
+.r3-hood.sash-working .r3-sash { --sash-up: 28; }
+.r3-hood.sash-closed .r3-sash { --sash-up: 0; }
+
+.r3-sash:focus-visible {
+  outline: 3px solid var(--mustard);
+  outline-offset: -3px;
+  z-index: 4;
+}
+
+.r3-sash-glass {
+  flex: 1;
+  min-height: 0;
+  margin: 0 6px;
+  background: linear-gradient(180deg, rgba(155, 205, 200, 0.58), rgba(180, 220, 214, 0.24));
+  border-left: 2px solid rgba(70, 100, 91, 0.45);
+  border-right: 2px solid rgba(70, 100, 91, 0.45);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.22);
+  pointer-events: none;
+}
+
+.r3-sash-handle {
+  flex: none;
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #5b7d72, #3e5a51);
+  color: #f4efe4;
+  box-shadow: 0 -2px 8px rgba(23, 59, 48, 0.18);
+  pointer-events: none;
+}
+
+.r3-sash-grip {
+  flex: none;
+  width: 16px;
+  height: 8px;
+  border-radius: 99px;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.55) 0 2px, transparent 2px 5px);
+}
+
+.r3-sash-label {
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.r3-hood.is-good + .r3-hood-status .icon {
+  animation: r3-check-pop 0.4s var(--ease-out);
+}
+
+/* ── Bottle shelf ───────────────────────────────────────────────────────── */
+
+.r3-shelf {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 6px 0 10px;
+}
+
+.r3-bottle-card {
+  appearance: none;
+  -webkit-appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 148px;
+  margin: 0;
+  padding: 14px 6px 10px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(23, 59, 48, 0.12);
+  background: #f7f2e8;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.16s var(--ease-out), border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.r3-bottle-card:hover {
+  border-color: var(--pine);
+  background: #fbf7ee;
+}
+
+.r3-bottle-card:active {
+  transform: translateY(1px) scale(0.99);
+}
+
+.r3-bottle-card.is-seen {
+  background: #fbf7ee;
+  border-color: rgba(46, 94, 78, 0.4);
+  box-shadow: inset 0 0 0 1.5px rgba(46, 94, 78, 0.1);
+}
+
+.r3-bottle-card.is-read {
+  cursor: default;
+}
+
+.r3-bottle-card.is-read:hover {
+  border-color: rgba(46, 94, 78, 0.4);
+  background: #fbf7ee;
+}
+
+.r3-bottle-card.is-read:active {
+  transform: none;
+}
+
+.r3-bottle-figwrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.r3-bottle-card.is-seen .r3-bottle-figwrap {
+  animation: r3-peek-in 0.3s var(--ease-out);
+}
+
+.r3-peek {
+  position: absolute;
+  right: -8px;
+  bottom: -4px;
+  width: 25px;
+  height: 25px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1.5px solid #8fae9b;
+  background: #fdfbf5;
+  color: #5b6c64;
+  box-shadow: 0 2px 5px rgba(23, 59, 48, 0.15);
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.r3-peek::after {
+  content: '';
+  position: absolute;
+  right: -5px;
+  bottom: -2px;
+  width: 8px;
+  height: 3px;
+  border-radius: 3px;
+  background: #8fae9b;
+  transform: rotate(45deg);
+}
+
+.r3-peek .icon {
+  width: 13px;
+  height: 13px;
+}
+
+.r3-bottle-card.is-seen .r3-peek {
+  background: #2e5e4e;
+  border-color: #2e5e4e;
+  color: #fbf7ee;
+}
+
+.r3-bottle-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  width: 100%;
+}
+
+.r3-bottle-name {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.2;
+  color: var(--forest);
+}
+
+.r3-bottle-unknown {
+  font-family: var(--font-body);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #5b6c64;
+}
+
+.r3-bottle-chem {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: #53655d;
+}
+
+.r3-bottle-warn {
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+  margin-top: 3px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #93432f;
+  text-align: left;
+}
+
+.r3-bottle-warn .icon {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-top: 2px;
+}
+
+.r3-bottle-warn-text {
+  min-width: 0;
+}
+
+/* ── Storage bench & racks ──────────────────────────────────────────────── */
+
+.r3-bench {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 104px;
+  margin: 6px 0 10px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  border: 1.5px dashed rgba(23, 59, 48, 0.2);
+  background: linear-gradient(180deg, #f1e9db, #e8dfcd);
+}
+
+.r3-drag-bottle,
+.r3-mix-bottle {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  padding: 8px 10px;
+  min-width: 88px;
+  min-height: 44px;
+  border: 1.5px solid rgba(23, 59, 48, 0.12);
+  border-radius: 16px;
+  background: #fbf7ee;
+  color: inherit;
+  font: inherit;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 4px 10px rgba(23, 59, 48, 0.08);
+  transition: transform 0.24s var(--ease-out), box-shadow 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+  will-change: transform;
+}
+
+.r3-drag-bottle:hover,
+.r3-mix-bottle:hover {
+  border-color: var(--pine);
+  background: #fffdf8;
+}
+
+.r3-drag-bottle.ix-grabbed,
+.r3-mix-bottle.ix-grabbed {
+  cursor: grabbing;
+}
+
+.r3-drag-bottle.ix-dragging,
+.r3-mix-bottle.ix-dragging {
+  transition: none;
+  z-index: 30;
+  border-color: var(--pine);
+  box-shadow: 0 14px 26px rgba(23, 59, 48, 0.22);
+}
+
+.r3-drag-bottle {
+  width: 108px;
+  padding: 9px 8px 10px;
+}
+
+.r3-drag-bottle .r3-bottle-figwrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.r3-drag-mark {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  display: inline-flex;
+  color: rgba(46, 94, 78, 0.45);
+}
+
+.r3-drag-mark .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.r3-drag-bottle .r3-bottle-name {
+  font-size: 12px;
+  text-align: center;
+}
+
+.r3-drag-bottle.is-reject .r3-bfig,
+.r3-mix-bottle.is-reject .r3-bfig,
+.r3-sticker.is-reject .r3-sticker-tag {
+  animation: r3-shake 0.34s ease;
+}
+
+.r3-rack-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 5px 0 11px;
+}
+
+.r3-rack {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px 11px;
+  border-radius: 18px;
+  border: 1.5px solid rgba(23, 59, 48, 0.1);
+  background: #f7f2e8;
+  transition: box-shadow 0.18s ease, transform 0.18s var(--ease-out), border-color 0.18s ease;
+}
+
+.r3-rack-bleach {
+  background: linear-gradient(160deg, #fcf7e4, #f8f0d4);
+  border-color: rgba(185, 147, 46, 0.34);
+}
+
+.r3-rack-acid {
+  background: linear-gradient(160deg, #fcefe9, #fae5dd);
+  border-color: rgba(198, 96, 72, 0.32);
+}
+
+.r3-rack.is-over-ok {
+  transform: translateY(-2px);
+  border-color: #2f7d5b;
+  box-shadow: 0 0 0 3px rgba(62, 155, 114, 0.32), 0 10px 20px rgba(23, 59, 48, 0.14);
+}
+
+.r3-rack.is-over-bad {
+  border-color: #c9553a;
+  box-shadow: 0 0 0 3px rgba(232, 106, 74, 0.28);
+}
+
+.r3-rack-code {
+  align-self: flex-start;
+  margin: 0;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: rgba(30, 43, 38, 0.08);
+  color: #3b4d45;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.r3-rack-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 15.5px;
+  font-weight: 650;
+  line-height: 1.22;
+  color: var(--forest);
+}
+
+.r3-rack-slot {
+  width: 100%;
+  min-height: 84px;
+  display: grid;
+  place-items: center;
+  padding: 6px;
+  border-radius: 13px;
+  border: 1.5px dashed rgba(23, 59, 48, 0.16);
+  background: rgba(255, 255, 255, 0.35);
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.r3-rack-slot.is-filled {
+  border-style: solid;
+  border-color: rgba(46, 94, 78, 0.22);
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.r3-rack.is-over-ok .r3-rack-slot {
+  border-color: #2f7d5b;
+  background: rgba(226, 239, 231, 0.75);
+}
+
+.r3-rack.is-over-bad .r3-rack-slot {
+  border-color: #c9553a;
+  background: rgba(251, 227, 220, 0.7);
+}
+
+.r3-rack-slot.is-filled .r3-bfig {
+  animation: r3-drop-in 0.4s var(--ease-out) both;
+}
+
+.r3-rack-empty {
+  display: inline-flex;
+  color: rgba(46, 94, 78, 0.3);
+}
+
+.r3-rack-empty .icon {
+  width: 26px;
+  height: 26px;
+}
+
+.r3-rack .done-chip {
+  margin: 0;
+  padding: 4px 8px;
+  font-size: 11px;
+}
+
+/* ── Labelling bench ────────────────────────────────────────────────────── */
+
+.r3-label-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin: 6px 0 10px;
+  padding: 12px 13px;
+  border-radius: 18px;
+  border: 1.5px solid rgba(23, 59, 48, 0.1);
+  background: #f7f2e8;
+}
+
+.r3-label-tag-icon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: #fbf0d8;
+  color: #7a5410;
+}
+
+.r3-label-tag-icon .icon {
+  width: 21px;
+  height: 21px;
+}
+
+.r3-label-q {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.42;
+  color: #3a4d45;
+}
+
+.r3-label-desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #5b6c64;
+}
+
+.r3-label-stage {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 18px;
+  margin: 6px 0 10px;
+  padding: 14px 12px;
+  border-radius: 18px;
+  border: 1.5px solid rgba(23, 59, 48, 0.1);
+  background: linear-gradient(180deg, #f9f5ec, #f4eee2);
+}
+
+.r3-label-bottle {
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 9px;
+  border-radius: 16px;
+  outline: 2px dashed rgba(46, 94, 78, 0.22);
+  outline-offset: 1px;
+  transition: transform 0.2s var(--ease-out), outline-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.r3-label-bottle.is-over {
+  transform: scale(1.06);
+  outline: 2px solid #2f7d5b;
+  background: rgba(226, 239, 231, 0.8);
+  box-shadow: 0 0 0 5px rgba(62, 155, 114, 0.16);
+}
+
+.r3-sticker {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  z-index: 2;
+  flex: 1 1 150px;
+  min-width: 0;
+  max-width: 196px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 9px 11px;
+  border: 1.5px dashed #b9932e;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #fdf4d9, #f7e8bd);
+  color: #5c4a12;
+  font: inherit;
+  text-align: left;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 6px 12px rgba(23, 59, 48, 0.12);
+  transform: rotate(-2deg);
+  transition: transform 0.22s var(--ease-out), box-shadow 0.18s ease, border-color 0.18s ease;
+  will-change: transform;
+}
+
+.r3-sticker:hover {
+  transform: rotate(-1deg) translateY(-1px);
+  box-shadow: 0 9px 16px rgba(23, 59, 48, 0.16);
+}
+
+.r3-sticker.ix-grabbed {
+  cursor: grabbing;
+  transition: none;
+  z-index: 25;
+  box-shadow: 0 14px 26px rgba(23, 59, 48, 0.22);
+}
+
+.r3-sticker:focus-visible {
+  outline: 3px solid var(--mustard);
+  outline-offset: 3px;
+}
+
+.r3-sticker-tag {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: #f3d98f;
+  color: #6b4e0d;
+}
+
+.r3-sticker-tag .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.r3-sticker-text {
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.r3-label-do {
+  margin: 4px 0 10px;
+}
+
+.r3-label-done {
+  animation: r3-pop 0.32s var(--ease-out);
+}
+
+/* ── Mixing bench ───────────────────────────────────────────────────────── */
+
+.r3-mix-stage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 8px;
+  margin: 8px 0 11px;
+  padding: 13px 10px;
+  border-radius: 18px;
+  border: 1.5px solid rgba(23, 59, 48, 0.1);
+  background: #f7f2e8;
+}
+
+.r3-mix-bottle {
+  min-width: 70px;
+  padding: 8px 8px 6px;
+  border-color: transparent;
+  background: rgba(255, 255, 255, 0.35);
+  box-shadow: none;
+}
+
+.r3-mix-bottle:hover {
+  border-color: var(--coral);
+  background: #fffdf8;
+}
+
+.r3-mix-bottle.ix-dragging {
+  border-color: var(--coral);
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.r3-mix-plus {
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 1;
+  color: #84948b;
+}
+
+.r3-mix-arrow {
+  display: inline-flex;
+  color: var(--coral-deep);
+}
+
+.r3-mix-arrow .icon {
+  width: 22px;
+  height: 22px;
+}
+
+.r3-mix-beaker {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 7px;
+  border-radius: 14px;
+  transition: transform 0.18s var(--ease-out), box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.r3-mix-beaker.is-over {
+  transform: translateY(-2px) scale(1.04);
+  background: rgba(251, 227, 220, 0.6);
+  box-shadow: 0 0 0 3px rgba(232, 106, 74, 0.35);
+}
+
+/* ── Motion ─────────────────────────────────────────────────────────────── */
+
+@keyframes r3-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes r3-rise {
+  0% { opacity: 0; transform: translateY(56px) scaleY(0.7); }
+  25% { opacity: 0.85; }
+  100% { opacity: 0; transform: translateY(-70px) scaleY(1.15); }
+}
+
+@keyframes r3-glow {
+  0%, 100% { box-shadow: 0 0 0 4px rgba(62, 155, 114, 0.18), 0 0 12px rgba(62, 155, 114, 0.5); }
+  50% { box-shadow: 0 0 0 7px rgba(62, 155, 114, 0.1), 0 0 18px rgba(62, 155, 114, 0.75); }
+}
+
+@keyframes r3-peek-in {
+  0% { transform: scale(0.86) rotate(-4deg); }
+  100% { transform: none; }
+}
+
+@keyframes r3-drop-in {
+  0% { transform: translateY(-16px) scale(0.82); opacity: 0; }
+  100% { transform: none; opacity: 1; }
+}
+
+@keyframes r3-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  50% { transform: translateX(4px); }
+  75% { transform: translateX(-2px); }
+}
+
+@keyframes r3-pop {
+  0% { transform: translateY(5px) scale(0.97); opacity: 0; }
+  100% { transform: none; opacity: 1; }
+}
+
+@keyframes r3-check-pop {
+  0% { transform: scale(0.6); }
+  55% { transform: scale(1.18); }
+  100% { transform: none; }
+}
+
+/* ── Narrow screens ─────────────────────────────────────────────────────── */
+
+@media (max-width: 420px) {
+  .r3-hood-chamber { height: 176px; }
+  .r3-hood-canopy { gap: 8px; padding: 8px 28px 8px 8px; }
+  .r3-hood-vent .chip { padding: 2px 7px; font-size: 9.5px; }
+
+  .r3-shelf { gap: 6px; }
+  .r3-bottle-card { min-height: 132px; gap: 6px; padding: 11px 4px 9px; border-radius: 14px; }
+  .r3-bottle-name { font-size: 11.5px; }
+  .r3-bottle-unknown { font-size: 10.5px; }
+  .r3-bottle-chem { font-size: 9px; }
+  .r3-bottle-warn { gap: 2px; font-size: 9px; }
+  .r3-bfig-body { width: 40px; height: 52px; font-size: 9px; }
+  .r3-bfig-cap { width: 20px; height: 8px; }
+  .r3-peek { width: 23px; height: 23px; }
+
+  .r3-rack-grid { gap: 8px; }
+  .r3-rack { padding: 10px 9px; border-radius: 15px; }
+  .r3-rack-title { font-size: 14px; }
+  .r3-rack-slot { min-height: 74px; }
+  .r3-drag-bottle { width: 98px; padding: 8px 6px; }
+
+  .r3-label-stage { gap: 10px 12px; padding: 12px 10px; }
+  .r3-sticker { gap: 6px; padding: 8px 9px; }
+  .r3-sticker-text { font-size: 11px; }
+
+  .r3-mix-stage { gap: 5px 6px; padding: 12px 8px; }
+  .r3-mix-bottle { min-width: 62px; padding: 8px 6px 6px; }
+}
+
+/* ── Reduced motion ─────────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .r3-rotor,
+  .r3-airflow span,
+  .r3-hood-led,
+  .r3-hood-status .icon,
+  .r3-bottle-card.is-seen .r3-bottle-figwrap,
+  .r3-rack-slot.is-filled .r3-bfig,
+  .r3-label-done,
+  .r3-drag-bottle.is-reject .r3-bfig,
+  .r3-mix-bottle.is-reject .r3-bfig,
+  .r3-sticker.is-reject .r3-sticker-tag {
+    animation: none !important;
+  }
+
+  .r3-hood.is-vent-on .r3-airflow span {
+    opacity: 0.45;
+    animation: none;
+  }
+
+  .r3-hood,
+  .r3-fan,
+  .r3-sash,
+  .r3-bottle-card,
+  .r3-peek,
+  .r3-drag-bottle,
+  .r3-mix-bottle,
+  .r3-rack,
+  .r3-rack-slot,
+  .r3-label-bottle,
+  .r3-sticker,
+  .r3-mix-beaker {
+    transition: none !important;
+  }
+}
