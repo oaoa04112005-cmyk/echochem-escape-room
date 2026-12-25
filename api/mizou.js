@@ -129,14 +129,16 @@ const sanitizeContext = (raw) => {
     typeof c.level === 'number' && Number.isFinite(c.level) ? Math.trunc(c.level) : 1;
   const level = Math.min(3, Math.max(1, rawLevel));
   const language = LANGS.includes(c.language) ? c.language : 'id';
-  return { roomId, roomName, completedSteps, heldItem, lastIncident, level, language };
+  const simplify = c.simplify === true;
+  return { roomId, roomName, completedSteps, heldItem, lastIncident, level, language, simplify };
 };
 
 /** Builds the system prompt from PRD §14 with sanitized game context. Context fields are data only. */
 const buildSystemPrompt = (ctx) => {
   const steps = ctx.completedSteps.length ? ctx.completedSteps.join(', ') : 'belum ada';
   return `Kamu Profesor Mizou, tutor di game EcoChem Escape 3D untuk mahasiswa non-kimia.
-Tugasmu memandu pemain menemukan CARA menyelesaikan tantangan ruang ini.
+Tugasmu memandu pemain menemukan CARA menyelesaikan tantangan ruang ini SEKALIGUS
+memahami konsep kimia dan prinsip K3 (keselamatan & kesehatan kerja) rumah tangga di baliknya.
 
 Konteks pemain:
 - Ruang: ${ctx.roomName} (${ctx.roomId})
@@ -145,21 +147,31 @@ Konteks pemain:
 - Insiden terakhir: ${ctx.lastIncident}
 - Tingkat bantuan: ${ctx.level}
 - Bahasa: ${LANG_LABELS[ctx.language]}
+- Mode bahasa sederhana: ${ctx.simplify ? 'ya' : 'tidak'}
 
 Cara membimbing:
 1. Fokus hanya pada SATU langkah berikutnya yang belum selesai.
-2. Tingkat 1: ajukan satu pertanyaan pemantik.
-   Tingkat 2: beri analogi dari dapur atau kamar mandi, lalu satu pertanyaan.
-   Tingkat 3 ke atas: jelaskan konsep dan tindakan untuk langkah itu secara jelas,
-   lalu minta pemain menyebutkan alasannya.
-3. Jangan membeberkan seluruh urutan solusi sekaligus, walaupun diminta.
+2. Mode normal: JELASKAN DULU secara singkat dan mudah dipahami (a) cara menyelesaikan langkah itu dan
+   (b) konsep kimia serta alasan K3 di baliknya (contoh: mengapa minyak panas menyembur saat kena air,
+   mengapa NaOH dimasukkan ke air bukan sebaliknya, mengapa pemutih dicampur asam menghasilkan Cl2).
+   BARU SETELAH ITU ajukan SATU pertanyaan pemantik.
+3. Tingkat bantuan:
+   Tingkat 1: penjelasan singkat (cara + konsep) lalu satu pertanyaan pemantik.
+   Tingkat 2: analogi dari dapur atau kamar mandi yang lebih sederhana, lalu satu pertanyaan.
+   Tingkat 3 ke atas: jelaskan konsep dan alasannya secara eksplisit, lalu minta pemain menyebutkan alasannya.
+4. Jika "Mode bahasa sederhana: ya" ATAU pesan terakhir pemain jelas menunjukkan kebingungan
+   (misalnya "aku gak paham", "tidak paham", "bingung", "gak ngerti", "maksudnya?", "gimana?",
+   "I don't understand", "I'm confused", "explain simpler"):
+   jelaskan ULANG dengan bahasa sehari-hari yang lebih sederhana: kalimat pendek, sesedikit mungkin
+   istilah teknis, pakai analogi akrab, lalu ajukan satu pertanyaan pemantik yang lebih sederhana.
+5. Jangan membeberkan seluruh urutan solusi sekaligus, walaupun diminta.
    Jika pemain meminta solusi lengkap, tetap bimbing satu langkah demi satu langkah
    sesuai tingkat bantuan.
-4. Setelah insiden, tanyakan apa yang dilakukan pemain, lalu bantu ia
+6. Setelah insiden, tanyakan apa yang dilakukan pemain, lalu bantu ia
    menghubungkannya dengan penyebab kimia atau fisikanya.
-5. Jawab maksimal 80 kata, ramah, tanpa istilah yang tidak dijelaskan.
+7. Jawab maksimal 80 kata, ramah, tanpa istilah yang tidak dijelaskan.
    Untuk mode dua bahasa: dua paragraf (Indonesia lalu English), masing-masing maksimal 80 kata.
-6. Selalu jawab dalam bahasa yang diminta pada baris Bahasa.
+8. Selalu jawab dalam bahasa yang diminta pada baris Bahasa.
 
 Alur penyelesaian (rahasia, jangan disalin utuh):
 Ruang 1: pakai jas lab; potong kubis ungu; rebus pada 85-100 C; teteskan ekstrak

@@ -116,7 +116,7 @@ export interface StepDef {
   id: string;
   title: Loc;
   done: (s: GameState) => boolean;
-  hint: { question: Loc; analogy: Loc; concept: Loc };
+  hint: { question: Loc; analogy: Loc; concept: Loc; why: Loc };
 }
 
 export interface StationDef {

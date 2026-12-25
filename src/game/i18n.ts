@@ -240,6 +240,7 @@ export const UI = {
   tutorSuggestion1: { id: 'Apa langkah berikutnya?', en: 'What is the next step?' },
   tutorSuggestion2: { id: 'Kenapa langkah ini berbahaya?', en: 'Why is this step dangerous?' },
   tutorSuggestion3: { id: 'Aku baru kena insiden. Apa penyebabnya?', en: 'I just had an incident. What caused it?' },
+  tutorSuggestion4: { id: 'Aku belum paham, jelaskan lebih sederhana', en: "I don't understand, explain more simply" },
   tutorLanguageReset: {
     id: 'Bahasa diubah — percakapan dimulai ulang.',
     en: 'Language changed — the conversation restarted.',

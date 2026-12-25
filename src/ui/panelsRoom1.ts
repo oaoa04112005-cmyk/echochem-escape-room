@@ -191,6 +191,7 @@ const renderStove = (card: HTMLElement, env: PanelEnv): Cleanup => {
       if (res.ok) {
         finished = true;
         draw();
+        env.open({ kind: 'process', processId: 'boil' });
         return;
       }
       // Extremely unlikely (rounded boundary): resume from just under completion.
@@ -347,18 +348,26 @@ const renderWaste = (card: HTMLElement, env: PanelEnv): Cleanup => {
 
   onAction(live, (action) => {
     if (action === 'apply') {
-      store.applyIndicator();
+      const res = store.applyIndicator();
       draw();
+      if (res.ok) env.open({ kind: 'process', processId: 'indicator' });
       return;
     }
     if (action === 'naoh' || action === 'hcl') {
-      store.addNeutraliserDrop(action);
+      const wasNeutralized = store.state.room1.neutralized;
+      const res = store.addNeutraliserDrop(action);
       draw();
+      if (res.ok && !wasNeutralized && store.state.room1.neutralized) {
+        env.open({ kind: 'process', processId: 'neutralize' });
+      }
       return;
     }
     if (action === 'dispose') {
       const res = store.disposeWaste();
-      if (res.ok) env.toast(t('toastWasteDisposed'), 'good');
+      if (res.ok) {
+        env.open({ kind: 'process', processId: 'dispose' });
+        return;
+      }
       draw();
       return;
     }

@@ -153,8 +153,11 @@ const renderFilter = (card: HTMLElement, env: PanelEnv): Cleanup => {
     }
     if (action === 'slow') {
       const res = store.filterOil(false);
-      if (res.ok) env.toast(t('toastOilFiltered'), 'good');
-      else if (res.reason === 'hand_full') env.toast(t('reason_hand_full'), 'info');
+      if (res.ok) {
+        env.open({ kind: 'process', processId: 'filter' });
+        return;
+      }
+      if (res.reason === 'hand_full') env.toast(t('reason_hand_full'), 'info');
       draw();
       return;
     }
@@ -289,14 +292,20 @@ const renderScale = (card: HTMLElement, env: PanelEnv): Cleanup => {
         break;
       case 'weighOil':
         res = store.weighOil();
-        if (res.ok) env.toast(t('scaleOilDone', { mass: mass(store.state.room2.oilMass ?? 0) }), 'good');
+        if (res.ok) {
+          env.open({ kind: 'process', processId: 'weigh-oil' });
+          return;
+        }
         break;
       case 'tarePaper':
         res = store.tarePaper();
         break;
       case 'weighNaoh':
         res = store.weighNaoh();
-        if (res.ok) env.toast(t('scaleNaohDone', { mass: mass(store.state.room2.naohMass ?? 0) }), 'good');
+        if (res.ok) {
+          env.open({ kind: 'process', processId: 'weigh-naoh' });
+          return;
+        }
         break;
       case 'retryOil':
         res = store.resetOilWeighing();
@@ -435,7 +444,11 @@ const renderLye = (card: HTMLElement, env: PanelEnv): Cleanup => {
       if (parts === 0 || stirred) return;
       if (parts >= 3) {
         const res = store.dissolveNaoh('safe');
-        if (!res.ok && res.reason === 'blocked') env.toast(t('reason_blocked'), 'info');
+        if (res.ok) {
+          env.open({ kind: 'process', processId: 'dissolve' });
+          return;
+        }
+        if (res.reason === 'blocked') env.toast(t('reason_blocked'), 'info');
         draw();
       } else {
         stirred = true;
@@ -594,7 +607,11 @@ const renderHotplate = (card: HTMLElement, env: PanelEnv): Cleanup => {
     }
     if (sim.status === 'done') {
       stopLoop();
-      store.finishSoapBatch();
+      const res = store.finishSoapBatch();
+      if (res.ok) {
+        env.open({ kind: 'process', processId: 'saponify' });
+        return;
+      }
       renderAll();
       return;
     }

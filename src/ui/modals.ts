@@ -23,6 +23,7 @@ import {
   tr,
   trh,
 } from './panelKit';
+import { renderProcess } from './processModal';
 import { getStationPanel } from './stationPanels';
 import type { Modal, ModalRenderer, PanelEnv } from './types';
 
@@ -549,6 +550,8 @@ export const renderModal = (card: HTMLElement, env: PanelEnv, modal: Modal): Cle
       return renderHelp(card);
     case 'stations':
       return renderStations(card, env);
+    case 'process':
+      return renderProcess(card, env, modal.processId);
   }
 };
 

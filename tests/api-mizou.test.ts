@@ -319,6 +319,35 @@ describe('Profesor Mizou API', () => {
     ]);
   });
 
+  it('accepts a boolean simplify flag and prompts explain-first then one trigger question', async () => {
+    const promptOf = (index: number) => sent(index).payload.messages[0]?.content ?? '';
+
+    await call({ message: 'halo', context: { language: 'id', simplify: true } });
+    expect(promptOf(0)).toContain('Mode bahasa sederhana: ya');
+
+    await call({ message: 'halo', context: { language: 'id' } });
+    const normal = promptOf(1);
+    expect(normal).toContain('Mode bahasa sederhana: tidak');
+
+    for (const bad of ['true', 1, {}]) {
+      await call({ message: 'halo', context: { simplify: bad } });
+    }
+    expect(promptOf(2)).toContain('Mode bahasa sederhana: tidak');
+    expect(promptOf(3)).toContain('Mode bahasa sederhana: tidak');
+    expect(promptOf(4)).toContain('Mode bahasa sederhana: tidak');
+
+    const explainAt = normal.indexOf('JELASKAN DULU');
+    expect(explainAt).toBeGreaterThan(-1);
+    expect(normal.indexOf('pertanyaan pemantik')).toBeGreaterThan(explainAt);
+    expect(normal).toContain('menyembur saat kena air');
+    expect(normal).toContain('NaOH dimasukkan ke air');
+    expect(normal).toContain('Cl2');
+    expect(normal).toContain('aku gak paham');
+    expect(normal).toContain("I don't understand");
+    expect(normal).toContain('bahasa sehari-hari');
+    expect(normal).toContain('pertanyaan pemantik yang lebih sederhana');
+  });
+
   it('clamps level, language, roomId, and caps context strings and step lists', async () => {
     const res = await call({
       message: 'halo',

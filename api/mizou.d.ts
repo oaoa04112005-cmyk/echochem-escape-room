@@ -6,6 +6,24 @@ export interface MizouRequest {
   connection?: { remoteAddress?: string };
 }
 
+export interface MizouTutorContext {
+  roomId?: 'room1' | 'room2' | 'room3' | 'vault';
+  roomName?: string;
+  completedSteps?: string[];
+  heldItem?: string;
+  lastIncident?: string;
+  level?: number;
+  language?: 'id' | 'en' | 'both';
+  /** True asks the tutor to re-explain in simpler everyday language. */
+  simplify?: boolean;
+}
+
+export interface MizouRequestBody {
+  message: string;
+  history?: Array<{ role: 'user' | 'assistant'; content: string }>;
+  context?: MizouTutorContext;
+}
+
 export interface MizouResponse {
   status(code: number): unknown;
   json(body: unknown): unknown;

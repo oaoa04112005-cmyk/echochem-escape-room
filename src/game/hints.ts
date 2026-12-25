@@ -20,16 +20,54 @@ const VAULT_HINT: Loc = {
 const NO_INCIDENT: Loc = { id: 'belum ada', en: 'none' };
 const EMPTY_HAND: Loc = { id: 'tangan kosong', en: 'empty hand' };
 
-/** Scripted Socratic hint used whenever the AI endpoint is unavailable or fails. */
-export const getFallbackHint = (state: GameState, level: number): FallbackHint => {
+const joinLoc = (...parts: Loc[]): Loc => ({
+  id: parts.map((p) => p.id).join('\n\n'),
+  en: parts.map((p) => p.en).join('\n\n'),
+});
+
+/**
+ * Scripted hint used whenever the AI endpoint is unavailable or fails.
+ * Explain-first ordering: level 1 explains (why + concept) then asks the trigger question,
+ * level 2 uses the simpler analogy + question, level 3 states concept + why.
+ * `simplify` always forces the simpler analogy + question.
+ */
+export const getFallbackHint = (
+  state: GameState,
+  level: number,
+  simplify = false,
+): FallbackHint => {
   const step = getCurrentStep(state);
   const lvl = Math.min(3, Math.max(1, level));
   if (!step) {
     return { stepId: null, text: state.room === 'vault' ? VAULT_HINT : ROOM_COMPLETE_HINT };
   }
-  const text = lvl === 1 ? step.hint.question : lvl === 2 ? step.hint.analogy : step.hint.concept;
+  const { question, analogy, concept, why } = step.hint;
+  const text =
+    simplify || lvl === 2
+      ? joinLoc(analogy, question)
+      : lvl === 1
+        ? joinLoc(why, concept, question)
+        : joinLoc(concept, why);
   return { stepId: step.id, text };
 };
+
+const CONFUSED_PATTERNS = [
+  /\b(?:gak|ga|nggak|ngga|tidak|belum|bukan|ndak)\s+(?:paham|ngerti|mengerti|jelas|tahu)\b/i,
+  /\b(?:bingung|membingungkan|kurang\s+paham|kurang\s+jelas|kurang\s+ngerti)\b/i,
+  /\bmaksud(?:nya|mu)\b/i,
+  /\bgimana\s*(?:\?|$)/i,
+  /\bgimana\s+(?:sih|ya|itu|kak)\b/i,
+  /\b(?:jelas(?:kan|in)?|ulang(?:i)?)\b[^.?!]*\b(?:lebih\s+)?(?:sederhana|mudah|simple|pelan|perlahan)\b/i,
+  /\b(?:i\s+)?(?:don'?t|do\s+not|dont)\s+(?:understand|get\s+it)\b/i,
+  /\b(?:confus(?:ed|ing)|not\s+clear|unclear)\b/i,
+  /\bwhat\s+do\s+you\s+mean\b/i,
+  /\bexplain\s+(?:it\s+)?(?:more\s+)?(?:simply|simpler|again|in\s+simple\s+terms)\b/i,
+  /\b(?:in\s+)?(?:simpler|simple)\s+(?:terms|words|language)\b/i,
+];
+
+/** True when the user's message signals they did not understand and want a simpler re-explanation. */
+export const isConfusedMessage = (message: string): boolean =>
+  typeof message === 'string' && CONFUSED_PATTERNS.some((re) => re.test(message));
 
 /** Newlines make bilingual fallback hints readable in the chat bubble. */
 export const hintDisplayText = (pair: Loc, lang: Lang): string =>
@@ -43,9 +81,15 @@ export interface TutorContextPayload {
   lastIncident: string;
   level: number;
   language: Lang;
+  simplify: boolean;
 }
 
-export const buildTutorContext = (state: GameState, level: number, lang: Lang): TutorContextPayload => {
+export const buildTutorContext = (
+  state: GameState,
+  level: number,
+  lang: Lang,
+  simplify = false,
+): TutorContextPayload => {
   const room = state.room;
   const completedSteps = STEPS[room]
     .filter((step) => step.done(state))
@@ -63,6 +107,7 @@ export const buildTutorContext = (state: GameState, level: number, lang: Lang): 
     lastIncident: incidentText,
     level: Math.min(3, Math.max(1, level)),
     language: lang,
+    simplify: simplify === true,
   };
 };
 

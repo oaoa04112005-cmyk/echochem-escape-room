@@ -783,6 +783,10 @@ export const STEPS: Record<RoomId, StepDef[]> = {
           id: 'Buka loker di dinding kiri dan ambil jas lab. Eksperimen berisiko tanpa jas lab dapat memicu insiden.',
           en: 'Open the locker on the left wall and take the lab coat. Risky experiments without a coat can cause an incident.',
         },
+        why: {
+          id: 'Jas lab adalah penghalang pertama terhadap percikan asam, basa, dan panas. Di rumah pun, celemek dan sarung tangan melindungi kulit saat memakai pembersih korosif.',
+          en: 'A lab coat is the first barrier against acid, base, and heat splashes. At home, an apron and gloves similarly protect skin when using corrosive cleaners.',
+        },
       },
     },
     {
@@ -801,6 +805,10 @@ export const STEPS: Record<RoomId, StepDef[]> = {
         concept: {
           id: 'Ambil kubis ungu dari rak, lalu bawa ke talenan untuk dipotong. Potongan kubis akan menunggu di talenan.',
           en: 'Pick up the purple cabbage from the shelf, then bring it to the cutting board. The chopped cabbage will wait there.',
+        },
+        why: {
+          id: 'Memotong kubis ungu memperbesar permukaan sehingga pigmen antosianin lebih cepat larut ke air. Antosianin inilah zat alami yang berubah warna sesuai tingkat keasaman (pH).',
+          en: 'Chopping purple cabbage increases its surface area so the anthocyanin pigment dissolves into water faster. Anthocyanin is the natural dye that changes colour with acidity (pH).',
         },
       },
     },
@@ -821,6 +829,10 @@ export const STEPS: Record<RoomId, StepDef[]> = {
           id: 'Bawa kubis terpotong ke panci, lalu di kompor atur panas sedang agar suhu berada di 85–100 °C sampai ekstrak siap. Di bawah 75 °C ekstraknya lemah.',
           en: 'Carry the chopped cabbage to the pot, then set medium heat so the temperature stays at 85–100 °C until the extract is ready. Below 75 °C it is weak.',
         },
+        why: {
+          id: 'Antosianin larut dalam air panas; suhu 85–100 °C menarik keluar warna paling banyak tanpa memicu luapan. Terlalu dingin membuat ekstrak lemah, terlalu panas berisiko boil-over dan luka bakar.',
+          en: 'Anthocyanin dissolves in hot water; 85–100 °C extracts the most colour without boiling over. Too cool gives a weak extract, too hot risks a boil-over and burns.',
+        },
       },
     },
     {
@@ -839,6 +851,10 @@ export const STEPS: Record<RoomId, StepDef[]> = {
         concept: {
           id: 'Di meja limbah, teteskan ekstrak kubis ke sampel lalu baca warnanya. Asam: merah/pink; netral: ungu; basa: biru, hijau, atau kuning sesuai kekuatannya.',
           en: 'At the waste bench, drip the cabbage extract onto the sample and read the colour. Acid: red/pink; neutral: purple; base: blue, green, or yellow depending on strength.',
+        },
+        why: {
+          id: 'Antosianin kubis ungu bekerja seperti indikator asam-basa alami: merah muda saat asam, ungu saat netral, biru-hijau-kuning saat basa. Warna ini menunjukkan apakah limbah perlu dinetralkan sebelum dibuang.',
+          en: 'Purple cabbage anthocyanin works like a natural acid-base indicator: pink in acid, purple when neutral, blue-green-yellow in base. The colour shows whether waste needs neutralising before disposal.',
         },
       },
     },
@@ -859,6 +875,10 @@ export const STEPS: Record<RoomId, StepDef[]> = {
           id: 'Tambahkan NaOH setetes demi setetes sambil memantau indikator. Jika kelebihan dan warna berubah ke arah basa, koreksi dengan HCl sampai pH 6,5–7,5.',
           en: 'Add NaOH drop by drop while watching the indicator. If you overshoot towards base, correct with HCl until pH is 6.5–7.5.',
         },
+        why: {
+          id: 'Reaksi penetralan HCl + NaOH → NaCl + H2O mengubah asam dan basa menjadi garam dan air yang relatif aman. Ditambahkan sedikit demi sedikit agar pH tidak melewati rentang aman 6,5–7,5.',
+          en: 'Neutralisation HCl + NaOH → NaCl + H2O turns the acid and base into relatively harmless salt and water. It is added drop by drop so the pH does not overshoot the safe 6.5–7.5 range.',
+        },
       },
     },
     {
@@ -878,6 +898,10 @@ export const STEPS: Record<RoomId, StepDef[]> = {
           id: 'Setelah indikator menunjukkan pH 6,5–7,5, gunakan tombol buang di meja limbah.',
           en: 'Once the indicator confirms pH 6.5–7.5, use the drain button at the waste bench.',
         },
+        why: {
+          id: 'Hanya limbah dengan pH 6,5–7,5 yang aman dialirkan; asam atau basa kuat dapat merusak pipa logam dan membahayakan makhluk hidup di saluran air. Ini prinsip K3: olah dulu sebelum dibuang.',
+          en: 'Only waste at pH 6.5–7.5 is safe to drain; strong acid or base can corrode metal pipes and harm life in waterways. This is the safety principle: treat it before you drain it.',
+        },
       },
     },
     {
@@ -896,6 +920,10 @@ export const STEPS: Record<RoomId, StepDef[]> = {
         concept: {
           id: 'Dekati pintu di kanan belakang, jawab pertanyaan pemahaman dengan benar, lalu lewati pintu.',
           en: 'Go to the door at the back right, answer the comprehension question correctly, then go through.',
+        },
+        why: {
+          id: 'Pertanyaan pemahaman memastikan kamu memahami prinsip pH dan penetralan, bukan sekadar menebak urutan. Memahami pH membantu memilih cara pembuangan limbah yang aman di rumah.',
+          en: 'The comprehension check confirms you understand pH and neutralisation, not just the button order. Understanding pH helps you choose a safe way to dispose of household waste.',
         },
       },
     },
@@ -918,6 +946,10 @@ export const STEPS: Record<RoomId, StepDef[]> = {
           id: 'Di stasiun saringan, dinginkan minyak sampai 60 °C atau lebih rendah lalu saring perlahan. Jangan menuang tergesa atau menyiram wajan panas dengan air.',
           en: 'At the filter station, cool the oil to 60 °C or lower, then filter slowly. Never pour in a rush or put water on the hot pan.',
         },
+        why: {
+          id: 'Minyak panas mengeluarkan uap yang bisa tersulut api, dan air yang masuk ke wadah minyak panas langsung menguap menjadi uap yang menyemburkan minyak. Menyaring pada ≤60 °C memisahkan sisa makanan tanpa risiko kebakaran.',
+          en: 'Hot oil releases vapour that can ignite, and water entering hot oil flashes to steam that spatters oil everywhere. Filtering at ≤60 °C removes food debris without the fire risk.',
+        },
       },
     },
     {
@@ -936,6 +968,10 @@ export const STEPS: Record<RoomId, StepDef[]> = {
         concept: {
           id: 'Letakkan mangkuk di timbangan, tekan TARE sampai 0,0 g, lalu masukkan minyak hasil saringan. Tanpa TARE, massa terbaca 352 g dan takaran sabun jadi salah.',
           en: 'Place the bowl on the scale, press TARE until it reads 0.0 g, then add the filtered oil. Without TARE it reads 352 g and the soap recipe is wrong.',
+        },
+        why: {
+          id: 'Tombol TARE mengurangkan massa mangkuk atau kertas timbang sehingga yang terbaca hanya massa zatnya. Takaran minyak yang tepat menentukan jumlah NaOH pada reaksi saponifikasi; salah takaran membuat sabun gagal.',
+          en: 'TARE subtracts the bowl or weighing paper so only the substance is measured. The right oil mass determines how much NaOH the saponification needs; a wrong mass ruins the batch.',
         },
       },
     },
@@ -956,6 +992,10 @@ export const STEPS: Record<RoomId, StepDef[]> = {
           id: 'Ambil sarung tangan dari kotak. Di timbangan, letakkan kertas timbang, tekan TARE, lalu timbang NaOH. Rumusnya 300 g × 0,141 × 0,95 ≈ 40,2 g.',
           en: 'Take gloves from the box. On the scale, place weighing paper, press TARE, then weigh NaOH. The formula is 300 g × 0.141 × 0.95 ≈ 40.2 g.',
         },
+        why: {
+          id: 'NaOH adalah basa kaustik yang bereaksi dengan lemak kulit (saponifikasi) dan merusak lapisan pelindung kulit. Sarung tangan serta kertas timbang yang di-TARE melindungi kulit dan menjaga takaran akurat.',
+          en: 'NaOH is a caustic base that reacts with skin fats (saponification) and breaks down the skin barrier. Gloves and tared weighing paper protect the skin and keep the dose accurate.',
+        },
       },
     },
     {
@@ -974,6 +1014,10 @@ export const STEPS: Record<RoomId, StepDef[]> = {
         concept: {
           id: 'Bawa NaOH ke meja pelarutan, lalu masukkan sedikit demi sedikit ke dalam 100 g air sambil diaduk. Menuang air ke NaOH memicu percikan panas.',
           en: 'Carry NaOH to the dissolving bench, then add it little by little into 100 g of water while stirring. Pouring water onto NaOH causes hot spatter.',
+        },
+        why: {
+          id: 'Melarutkan NaOH sangat eksotermik (melepas panas). Menambahkan NaOH padat ke air sedikit demi sedikit memberi panas ruang menyebar; menuang air ke NaOH membuat air mendidih seketika dan memercikkan larutan basa panas.',
+          en: 'Dissolving NaOH is strongly exothermic (releases heat). Adding solid NaOH slowly to water lets the heat spread; pouring water onto NaOH flashes it to steam and spatters hot alkaline solution.',
         },
       },
     },
@@ -994,6 +1038,10 @@ export const STEPS: Record<RoomId, StepDef[]> = {
           id: 'Pastikan breaker tidak trip. Campur minyak dan larutan NaOH di kompor sabun, atur suhu 45–60 °C, lalu aduk terus sampai selesai. Hindari menambah beban listrik berlebih.',
           en: 'Make sure the breaker has not tripped. Combine oil and NaOH solution on the soap hotplate, hold 45–60 °C, and keep stirring until done. Avoid overloading the electrical circuit.',
         },
+        why: {
+          id: 'Saponifikasi adalah reaksi trigliserida + 3 NaOH → gliserol + 3 sabun. Suhu 45–60 °C mempercepat reaksi; panas berlebih membuat busa meluap, dan menambah beban listrik berlebih dapat memicu kebakaran.',
+          en: 'Saponification is triglyceride + 3 NaOH → glycerol + 3 soap. A temperature of 45–60 °C speeds the reaction; excess heat makes foam overflow, and overloading the circuit can start a fire.',
+        },
       },
     },
     {
@@ -1012,6 +1060,10 @@ export const STEPS: Record<RoomId, StepDef[]> = {
         concept: {
           id: 'Dekati pintu belakang kanan, jawab pertanyaan pemahaman dengan benar, lalu masuk ke Ruang 3.',
           en: 'Go to the back-right door, answer the comprehension question correctly, then enter Room 3.',
+        },
+        why: {
+          id: 'Pertanyaan pemahaman menguji apakah kamu paham mengapa urutan pelarutan NaOH dan perlindungan diri penting, bukan hanya menghafal langkah. Prinsip ini berlaku saat memakai pembersih kuat di rumah.',
+          en: 'The comprehension check tests whether you understand why the NaOH dissolving order and personal protection matter, not just the steps. The same principle applies when using strong cleaners at home.',
         },
       },
     },
@@ -1034,6 +1086,10 @@ export const STEPS: Record<RoomId, StepDef[]> = {
           id: 'Di rak botol, baca label pemutih (NaOCl) dan pembersih asam (HCl). Jangan mengendus uap botol secara langsung.',
           en: 'At the bottle shelf, read the bleach (NaOCl) and acidic cleaner (HCl) labels. Never sniff bottle vapours directly.',
         },
+        why: {
+          id: 'Label mengungkap bahan aktif: pemutih mengandung NaOCl dan pembersih kerak mengandung HCl. Mengetahui identitas bahan mencegah pencampuran yang menghasilkan gas klorin (Cl2) beracun, dan melatih kebiasaan K3 membaca label sebelum memakai.',
+          en: 'Labels reveal the active ingredients: bleach contains NaOCl and descaling cleaner contains HCl. Knowing what a product holds prevents mixing that releases toxic chlorine gas (Cl2), and builds the safety habit of reading labels first.',
+        },
       },
     },
     {
@@ -1052,6 +1108,10 @@ export const STEPS: Record<RoomId, StepDef[]> = {
         concept: {
           id: 'Pindahkan pemutih ke rak khusus pemutih dan pembersih asam ke rak khusus asam di stasiun penyimpanan terpisah.',
           en: 'Move bleach to the bleach rack and acidic cleaner to the acid rack at the separate storage station.',
+        },
+        why: {
+          id: 'Pemutih (NaOCl) dan pembersih asam (HCl) dapat bereaksi menghasilkan gas klorin (Cl2) bila bocor dan tercampur. Menyimpannya di rak terpisah dengan wadah sekunder mencegah tumpahan dan uap berbahaya di rumah.',
+          en: 'Bleach (NaOCl) and acidic cleaner (HCl) can react to release toxic chlorine gas (Cl2) if a leak lets them mix. Storing them on separate racks with secondary containers prevents spills and dangerous fumes at home.',
         },
       },
     },
@@ -1072,6 +1132,10 @@ export const STEPS: Record<RoomId, StepDef[]> = {
           id: 'Di meja pelabelan, pilih untuk memberi label lengkap dan menyimpan terpisah. Jangan menyimpan sisa di botol tanpa label.',
           en: 'At the labelling bench, choose to label it fully and store it separately. Never store leftovers in an unlabelled bottle.',
         },
+        why: {
+          id: 'Cairan tanpa label bisa dikira air atau minuman lalu terminum, atau tercampur bahan lain dan bereaksi berbahaya. Label berisi nama, konsentrasi, bahaya, dan tanggal mencegah keracunan dan salah pakai di rumah.',
+          en: 'An unlabelled liquid can be mistaken for water or a drink and swallowed, or mixed with another product and react dangerously. A label with name, concentration, hazards, and date prevents poisoning and misuse at home.',
+        },
       },
     },
     {
@@ -1091,6 +1155,10 @@ export const STEPS: Record<RoomId, StepDef[]> = {
           id: 'Di lemari asam: nyalakan ventilasi, turunkan sash ke posisi kerja, lalu tutup sash setelah selesai. Lemari asam tidak membuat pencampuran pemutih dan asam boleh dilakukan.',
           en: 'At the fume hood: turn on ventilation, lower the sash to the working position, then close it afterwards. A fume hood does not make mixing bleach and acid acceptable.',
         },
+        why: {
+          id: 'Ventilasi lemari asam menghisap uap berbahaya menjauh dari pernapasan dan sash melindungi wajah dari percikan. Namun lemari asam hanya mengurangi paparan; ia tidak membuat pencampuran pemutih dan asam menjadi aman.',
+          en: 'Fume hood ventilation pulls hazardous vapours away from your breathing zone and the sash shields your face from splashes. But a hood only reduces exposure; it does not make mixing bleach and acid safe.',
+        },
       },
     },
     {
@@ -1109,6 +1177,10 @@ export const STEPS: Record<RoomId, StepDef[]> = {
         concept: {
           id: 'Dekati pintu Vault di kanan belakang, jawab pertanyaan pemahaman dengan benar, lalu buka Vault.',
           en: 'Go to the Vault door at the back right, answer the comprehension question correctly, then open the Vault.',
+        },
+        why: {
+          id: 'Konsep kuncinya: NaOCl + asam (HCl) → gas klorin (Cl2) yang beracun, dan lemari asam hanya mengurangi paparan. Memahami alasannya membuat kamu bisa menolak pencampuran berbahaya di rumah, bukan sekadar menghafal larangan.',
+          en: 'The key concept: NaOCl + acid (HCl) → toxic chlorine gas (Cl2), and a fume hood only reduces exposure. Understanding why lets you refuse dangerous mixing at home instead of merely memorising a rule.',
         },
       },
     },

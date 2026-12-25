@@ -95,7 +95,10 @@ const renderHood = (card: HTMLElement, env: PanelEnv): Cleanup => {
     if (action === 'vent') {
       const wasGood = isGood();
       store.setHood({ ventilationOn: !store.state.room3.ventilationOn });
-      if (!wasGood && isGood()) env.toast(t('toastHoodWorked'), 'good');
+      if (!wasGood && isGood()) {
+        env.open({ kind: 'process', processId: 'hood' });
+        return;
+      }
       draw();
       return;
     }
@@ -104,7 +107,10 @@ const renderHood = (card: HTMLElement, env: PanelEnv): Cleanup => {
       if (sash !== 'open' && sash !== 'working' && sash !== 'closed') return;
       const wasGood = isGood();
       store.setHood({ sash });
-      if (!wasGood && isGood()) env.toast(t('toastHoodWorked'), 'good');
+      if (!wasGood && isGood()) {
+        env.open({ kind: 'process', processId: 'hood' });
+        return;
+      }
       draw();
     }
   });
@@ -177,7 +183,10 @@ const renderBottles = (card: HTMLElement, env: PanelEnv): Cleanup => {
   onAction(live, (action) => {
     if (action === 'read') {
       const res = store.readLabels();
-      if (res.ok) env.toast(t('toastLabelsRead'), 'good');
+      if (res.ok) {
+        env.open({ kind: 'process', processId: 'read-labels' });
+        return;
+      }
       draw();
       return;
     }
@@ -246,8 +255,16 @@ const renderStorage = (card: HTMLElement, env: PanelEnv): Cleanup => {
   });
   onAction(live, (action) => {
     if (action === 'bleach' || action === 'acid') {
+      const bothBefore = store.state.room3.bleachStored && store.state.room3.acidStored;
       const res = store.storeBottle(action);
-      if (res.ok) env.toast(t('toastBottleStored'), 'good');
+      if (res.ok) {
+        const bothNow = store.state.room3.bleachStored && store.state.room3.acidStored;
+        if (bothNow && !bothBefore) {
+          env.open({ kind: 'process', processId: 'store-bottles' });
+          return;
+        }
+        env.toast(t('toastBottleStored'), 'good');
+      }
       draw();
     }
   });
@@ -311,7 +328,10 @@ const renderLabel = (card: HTMLElement, env: PanelEnv): Cleanup => {
   onAction(live, (action) => {
     if (action === 'safe') {
       const res = store.labelLeftover(true);
-      if (res.ok) env.toast(t('toastLeftoverLabeled'), 'good');
+      if (res.ok) {
+        env.open({ kind: 'process', processId: 'label-leftover' });
+        return;
+      }
       draw();
       return;
     }

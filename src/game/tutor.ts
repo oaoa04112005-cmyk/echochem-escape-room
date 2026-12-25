@@ -1,4 +1,4 @@
-import { buildTutorContext, getFallbackHint, hintDisplayText } from './hints';
+import { buildTutorContext, getFallbackHint, hintDisplayText, isConfusedMessage } from './hints';
 import type { GameStore } from './state';
 import type { Lang } from './types';
 
@@ -34,7 +34,8 @@ export const askTutor = async (
   const timeoutMs = options.timeoutMs ?? 12_000;
   const clean = message.trim().slice(0, 300);
   const level = store.nextTutorLevel();
-  const context = buildTutorContext(store.state, level, store.state.lang);
+  const simplify = isConfusedMessage(clean);
+  const context = buildTutorContext(store.state, level, store.state.lang, simplify);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -57,7 +58,7 @@ export const askTutor = async (
     if (typeof data.reply !== 'string' || data.reply.trim().length === 0) throw new Error('mizou_empty');
     return { text: data.reply.trim().slice(0, 1500), fallback: false, level };
   } catch {
-    const hint = getFallbackHint(store.state, level);
+    const hint = getFallbackHint(store.state, level, simplify);
     return { text: hintDisplayText(hint.text, store.state.lang as Lang), fallback: true, level };
   } finally {
     clearTimeout(timer);

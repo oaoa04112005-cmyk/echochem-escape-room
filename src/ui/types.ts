@@ -1,4 +1,5 @@
 import type { GameStore } from '../game/state';
+import type { ProcessId } from '../game/processes';
 import type { Lang, RoomId } from '../game/types';
 import type { TutorMessage } from '../game/tutor';
 
@@ -27,7 +28,8 @@ export type Modal =
   | { kind: 'incident'; no: number; review?: boolean }
   | { kind: 'menu' }
   | { kind: 'help' }
-  | { kind: 'stations' };
+  | { kind: 'stations' }
+  | { kind: 'process'; processId: ProcessId };
 
 /** Everything a modal renderer may use; the App owns lifecycle and cleanup. */
 export interface PanelEnv {
