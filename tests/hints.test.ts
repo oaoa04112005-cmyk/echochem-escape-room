@@ -7,12 +7,10 @@ import {
   SAMPLES,
   STATIONS,
   STEPS,
-  getCurrentStep,
-  isRoomTargetDone,
 } from '../src/game/content';
-import { buildTutorContext, getFallbackHint, hintDisplayText } from '../src/game/hints';
+import { buildTutorContext, countSteps } from '../src/game/hints';
 import { GameStore } from '../src/game/state';
-import { askTutor, type TutorMessage } from '../src/game/tutor';
+import { askTutor, tutorErrorMessage, type TutorMessage } from '../src/game/tutor';
 import type { Loc, RoomId } from '../src/game/types';
 
 const expectLoc = (pair: Loc, where: string): boolean => {
@@ -61,106 +59,17 @@ describe('content completeness', () => {
       }
     }
   });
-});
 
-describe('Socratic fallback hints', () => {
-  it('gives a distinct bilingual tier for every step in every room', () => {
+  it('defines bilingual Socratic step metadata for every playable room', () => {
     for (const room of ['room1', 'room2', 'room3'] as const) {
-      expect(STEPS[room].length).toBeGreaterThan(0);
+      expect(countSteps(room)).toBeGreaterThan(0);
       for (const step of STEPS[room]) {
         expectLoc(step.title, `${room}/${step.id} title`);
         expectLoc(step.hint.question, `${room}/${step.id} question`);
         expectLoc(step.hint.analogy, `${room}/${step.id} analogy`);
         expectLoc(step.hint.concept, `${room}/${step.id} concept`);
-        expect(step.hint.question.id).not.toBe(step.hint.analogy.id);
-        expect(step.hint.analogy.id).not.toBe(step.hint.concept.id);
       }
     }
-  });
-
-  it('escalates question → analogy → concept as levels rise and clamps to 1..3', () => {
-    const store = new GameStore(null);
-    const step = getCurrentStep(store.state);
-    expect(step).not.toBeNull();
-    expect(getFallbackHint(store.state, 1)).toEqual({ stepId: step!.id, text: step!.hint.question });
-    expect(getFallbackHint(store.state, 2)).toEqual({ stepId: step!.id, text: step!.hint.analogy });
-    expect(getFallbackHint(store.state, 3)).toEqual({ stepId: step!.id, text: step!.hint.concept });
-    expect(getFallbackHint(store.state, 0).text).toEqual(step!.hint.question);
-    expect(getFallbackHint(store.state, 99).text).toEqual(step!.hint.concept);
-  });
-
-  it('returns a completion hint once the room is finished and a vault hint in the vault', () => {
-    const store = new GameStore(null);
-    const finishRoom1 = (): void => {
-      store.takeCoat();
-      store.pickUp('cabbage');
-      store.cutCabbage();
-      store.pickUp('choppedCabbage');
-      store.putCabbageInPot();
-      store.setPotTemp(92);
-      store.completeExtract();
-      store.applyIndicator();
-      for (let i = 0; i < 7; i += 1) store.addNeutraliserDrop('naoh');
-      store.disposeWaste();
-      expect(store.submitQuiz('room1', QUIZZES.room1.correct).ok).toBe(true);
-    };
-    finishRoom1();
-    expect(isRoomTargetDone(store.state, 'room1')).toBe(true);
-    expect(getCurrentStep(store.state)).toBeNull();
-    const done = getFallbackHint(store.state, 1);
-    expect(done.stepId).toBeNull();
-    expect(done.text.id).toContain('pintu');
-    expect(done.text.en.toLowerCase()).toContain('door');
-
-    store.restart();
-    expect(getFallbackHint(store.state, 1).stepId).not.toBeNull();
-  });
-
-  it('returns topic-matched bilingual fallbacks instead of lab coat text for all core concepts', () => {
-    const store = new GameStore(null);
-
-    const cases: Array<[string, string]> = [
-      ['pH itu apa', 'ph-definition'],
-      ['what is pH', 'ph-definition'],
-      ['apa bedanya asam dan basa?', 'acid-base'],
-      ['apa itu asam basa', 'acid-base'],
-      ['asam-basa itu apa?', 'acid-base'],
-      ['what is acid base', 'acid-base'],
-      ['KENAPA PH HARUS NETRAL SAAT DIBUANG', 'neutralize-waste'],
-      ['why neutralize waste', 'neutralize-waste'],
-      ['kenapa kubis ungu berubah warna karena antosianin?', 'cabbage-indicator'],
-      ['kenapa minyak jelantah perlu disaring?', 'oil-filtration'],
-      ['Apa fungsi TARE saat menimbang NaOH?', 'tare-function'],
-      ['kenapa NaOH korosif dan eksotermis?', 'naoh-safety'],
-      ['kenapa dipanaskan', 'heating-saponification'],
-      ['why heat the mixture', 'heating-saponification'],
-      ['Kenapa breaker listrik turun?', 'electric-overload'],
-      ['apa fungsi lemari asam / fume hood?', 'fume-hood'],
-      ['Kenapa pemutih NaOCl dan asam HCl atau amonia bahaya?', 'cleaner-mixing'],
-      ['Kenapa perlu pakai jas lab?', 'topic-ppe'],
-    ];
-
-    for (const [question, expectedId] of cases) {
-      const result = getFallbackHint(store.state, 1, question);
-      expect(result.stepId, question).toBe(expectedId);
-      expect(result.text.id.trim().endsWith('?'), `${question} (id)`).toBe(true);
-      expect(result.text.en.trim().endsWith('?'), `${question} (en)`).toBe(true);
-      expect(result.text.id).not.toBe(result.text.en);
-    }
-
-    const simple = getFallbackHint(store.state, 1, 'Aku belum paham, jelaskan lebih sederhana');
-    expect(simple.stepId).toBe(getCurrentStep(store.state)!.id);
-    expect(simple.text.id.trim().endsWith('?')).toBe(true);
-
-    const noInc = getFallbackHint(store.state, 1, 'Aku kena insiden, apa penyebabnya?');
-    expect(noInc.text.id.trim().endsWith('?')).toBe(true);
-  });
-
-  it('formats bilingual hints on two lines', () => {
-    const pair: Loc = { id: 'id', en: 'en' };
-    expect(hintDisplayText(pair, 'id')).toBe('id');
-    expect(hintDisplayText(pair, 'en')).toBe('en');
-    expect(hintDisplayText(pair, 'both')).toBe('id\nen');
   });
 });
 
@@ -181,50 +90,70 @@ describe('tutor context and askTutor', () => {
     expect(ctx.roomName.length).toBeGreaterThan(0);
   });
 
-  it('sends only non-fallback history and returns the AI reply on success', async () => {
+  it('sends only non-error history and returns the AI reply (and truncated flag) on success', async () => {
     const store = new GameStore(null);
     const fetchImpl = vi.fn(async (_url: string, init?: RequestInit) => {
       const body = JSON.parse(String(init?.body)) as { history: Array<{ content: string }>; context: { level: number } };
       expect(body.history.map((h) => h.content)).toEqual(['earlier question', 'real answer']);
       expect(body.context.level).toBe(1);
-      return new Response(JSON.stringify({ reply: '  What colour do you expect?  ' }), { status: 200 });
+      return new Response(JSON.stringify({ reply: '  What colour do you expect?  ', truncated: true }), { status: 200 });
     });
     const history: TutorMessage[] = [
       { role: 'user', content: 'earlier question' },
-      { role: 'assistant', content: 'scripted', fallback: true },
+      { role: 'assistant', content: 'error notice', error: 'ai_unavailable' },
       { role: 'assistant', content: 'real answer' },
     ];
-    const reply = await askTutor(store, '  how do I do this?  ', history, { fetchImpl: fetchImpl as unknown as typeof fetch });
-    expect(reply).toEqual({ text: 'What colour do you expect?', fallback: false, level: 1 });
+    const reply = await askTutor(store, '  how do I do this?  ', history, {
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+    expect(reply).toEqual({ text: 'What colour do you expect?', truncated: true, level: 1 });
     expect(fetchImpl).toHaveBeenCalledWith('/api/mizou', expect.objectContaining({ method: 'POST' }));
   });
 
-  it('falls back to the scripted hint on HTTP error, empty reply, network error and timeout', async () => {
+  it('returns honest structured errors instead of scripted fallbacks when the AI fails', async () => {
     const store = new GameStore(null);
 
-    const httpError = vi.fn(async () => new Response('nope', { status: 503 }));
-    const empty = vi.fn(async () => new Response(JSON.stringify({ reply: '   ' }), { status: 200 }));
-    const network = vi.fn(async () => {
-      throw new TypeError('offline');
+    const quota = await askTutor(store, 'apa itu asam', [], {
+      fetchImpl: vi.fn(async () => new Response(JSON.stringify({ error: 'ai_quota_exceeded' }), { status: 503 })) as unknown as typeof fetch,
     });
-    const hanging = vi.fn(
-      (_url: string, init?: RequestInit) =>
-        new Promise<Response>((_resolve, reject) => {
-          init?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
-        }),
-    );
+    expect(quota.error).toBe('ai_quota_exceeded');
+    expect(quota.text).toBe(tutorErrorMessage('ai_quota_exceeded', 'id'));
 
-    const impls = [httpError, empty, network, hanging];
-    for (let i = 0; i < impls.length; i += 1) {
-      const level = Math.min(3, i + 1);
-      const expected = getFallbackHint(store.state, level).text;
-      const reply = await askTutor(store, 'help', [], {
-        fetchImpl: impls[i] as unknown as typeof fetch,
-        timeoutMs: 20,
-      });
-      expect(reply.fallback).toBe(true);
-      expect(reply.text).toBe(expected.id);
-      expect(reply.level).toBe(level);
-    }
+    const rate = await askTutor(store, 'apa itu asam', [], {
+      fetchImpl: vi.fn(async () => new Response(JSON.stringify({ error: 'rate_limited' }), { status: 429 })) as unknown as typeof fetch,
+    });
+    expect(rate.error).toBe('ai_rate_limited');
+    expect(rate.text).toBe(tutorErrorMessage('ai_rate_limited', 'id'));
+
+    const notConfigured = await askTutor(store, 'apa itu asam', [], {
+      fetchImpl: vi.fn(async () => new Response(JSON.stringify({ error: 'ai_not_configured' }), { status: 503 })) as unknown as typeof fetch,
+    });
+    expect(notConfigured.error).toBe('ai_not_configured');
+    expect(notConfigured.text).toBe(tutorErrorMessage('ai_not_configured', 'id'));
+
+    const empty = await askTutor(store, 'apa itu asam', [], {
+      fetchImpl: vi.fn(async () => new Response(JSON.stringify({ reply: '   ' }), { status: 200 })) as unknown as typeof fetch,
+    });
+    expect(empty.error).toBe('ai_unavailable');
+    expect(empty.text).toBe(tutorErrorMessage('ai_unavailable', 'id'));
+
+    const network = await askTutor(store, 'apa itu asam', [], {
+      fetchImpl: vi.fn(async () => {
+        throw new TypeError('offline');
+      }) as unknown as typeof fetch,
+    });
+    expect(network.error).toBe('ai_unavailable');
+
+    const hanging = await askTutor(store, 'apa itu asam', [], {
+      fetchImpl: vi.fn(
+        (_url: string, init?: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+          }),
+      ) as unknown as typeof fetch,
+      timeoutMs: 20,
+    });
+    expect(hanging.error).toBe('ai_timeout');
+    expect(hanging.text).toBe(tutorErrorMessage('ai_timeout', 'id'));
   });
 });

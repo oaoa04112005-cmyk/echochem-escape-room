@@ -17,8 +17,7 @@ import {
   type UiKey,
 } from '../game/i18n';
 import { GameStore } from '../game/state';
-import { getFallbackHint, hintDisplayText } from '../game/hints';
-import { askTutor, type TutorMessage, type TutorReply } from '../game/tutor';
+import { askTutor, tutorErrorMessage, type TutorMessage, type TutorReply } from '../game/tutor';
 import type { ActionResult, GameState, Lang, RoomId } from '../game/types';
 import { qs } from './dom';
 import { icon } from './icons';
@@ -961,7 +960,7 @@ export class App {
       const clean = raw.trim().slice(0, 300);
       if (!clean || chat.busy) return;
       const history: TutorMessage[] = chat.messages
-        .filter((m) => !m.fallback)
+        .filter((m) => !m.error)
         .slice(-6)
         .map((m) => ({ role: m.role, content: m.content }));
       chat.messages.push({ role: 'user', content: clean });
@@ -972,12 +971,20 @@ export class App {
       try {
         reply = await askTutor(this.store, clean, history);
       } catch {
-        const hint = getFallbackHint(this.store.state, 1, clean);
-        reply = { text: hintDisplayText(hint.text, this.store.state.lang), fallback: true, level: 1 };
+        reply = {
+          text: tutorErrorMessage('ai_unavailable', this.store.state.lang),
+          error: 'ai_unavailable',
+          level: 1,
+        };
       }
       chat.busy = false;
       if (this.chat === chat) {
-        chat.messages.push({ role: 'assistant', content: reply.text, fallback: reply.fallback });
+        chat.messages.push({
+          role: 'assistant',
+          content: reply.text,
+          error: reply.error,
+          truncated: reply.truncated,
+        });
         chat.lastLevel = reply.level;
       }
       paint();
@@ -1001,14 +1008,14 @@ export class App {
 
   private chatMessageEl(m: TutorMessage): HTMLElement {
     const row = document.createElement('div');
-    row.className = `chat-msg chat-msg-${m.role}${m.fallback ? ' is-fallback' : ''}`;
+    row.className = `chat-msg chat-msg-${m.role}${m.error ? ' is-error' : ''}`;
     const meta = document.createElement('p');
     meta.className = 'chat-meta';
     const who = m.role === 'user' ? t('tutorYou') : t('tutorName');
-    meta.textContent = m.fallback ? `${who} · ${t('tutorHintFallbackLabel')}` : who;
+    meta.textContent = m.error ? `${who} · ${t('tutorErrorLabel')}` : who;
     const bubble = document.createElement('p');
     bubble.className = 'chat-bubble';
-    bubble.textContent = m.content;
+    bubble.textContent = m.truncated ? `${m.content}\n\n${t('tutorTruncatedNote')}` : m.content;
     row.append(meta, bubble);
     return row;
   }

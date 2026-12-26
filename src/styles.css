@@ -2884,10 +2884,10 @@ button.log-card:active { transform: scale(0.996); }
   box-shadow: 0 6px 14px rgba(23, 59, 48, 0.16);
 }
 
-.chat-msg.is-fallback .chat-bubble {
-  border-color: rgba(217, 154, 43, 0.28);
-  background: #fbf0d8;
-  color: #5f430f;
+.chat-msg.is-error .chat-bubble {
+  border-color: rgba(180, 74, 52, 0.28);
+  background: #fdece8;
+  color: #6b2418;
 }
 
 .chat-thinking {

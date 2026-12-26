@@ -21,6 +21,8 @@ const RATE_LIMIT = 12;
 const RATE_WINDOW_MS = 60_000;
 const UPSTREAM_TIMEOUT_MS = 20_000;
 const MAX_LOG_DETAIL_CHARS = 240;
+const QUOTA_ERROR_RE =
+  /insufficient_quota|quota|credit|balance|billing|out\s+of\s+token|token\s+limit|payment\s+required/i;
 
 const ROOM_IDS = ['room1', 'room2', 'room3', 'vault'];
 const ROOM_FALLBACK_NAMES = {
@@ -418,7 +420,10 @@ export default async function handler(req, res) {
       detail: errMsg,
       timeoutMs: UPSTREAM_TIMEOUT_MS,
     });
-    // Network errors and the abort timeout both map to 502 (never leak upstream details).
+    if (errName === 'AbortError') {
+      sendJson(res, 504, { error: 'ai_timeout' });
+      return;
+    }
     sendJson(res, 502, { error: 'ai_unavailable' });
     return;
   } finally {
@@ -438,6 +443,14 @@ export default async function handler(req, res) {
       status: upstream.status,
       detail: errorSnippet,
     });
+    if (upstream.status === 402 || QUOTA_ERROR_RE.test(errorSnippet)) {
+      sendJson(res, 503, { error: 'ai_quota_exceeded' });
+      return;
+    }
+    if (upstream.status === 429) {
+      sendJson(res, 429, { error: 'ai_rate_limited' });
+      return;
+    }
     sendJson(res, 502, { error: 'ai_unavailable' });
     return;
   }
@@ -467,5 +480,16 @@ export default async function handler(req, res) {
     return;
   }
 
-  sendJson(res, 200, { reply });
+  const finishReason = data?.choices?.[0]?.finish_reason;
+  const truncated = finishReason === 'length';
+  if (truncated) {
+    console.warn('[api/mizou] Upstream reply truncated due to max_tokens', {
+      endpoint: safeEndpoint,
+      model,
+      finishReason,
+      usage: data?.usage ?? null,
+    });
+  }
+
+  sendJson(res, 200, truncated ? { reply, truncated: true } : { reply });
 }

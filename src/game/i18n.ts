@@ -245,6 +245,31 @@ export const UI = {
     en: 'Language changed — the conversation restarted.',
   },
   tutorHintFallbackLabel: { id: 'Petunjuk cadangan', en: 'Fallback hint' },
+  tutorErrorLabel: { id: 'Gagal terhubung ke AI', en: 'AI error' },
+  tutorErrorQuota: {
+    id: 'Kuota atau saldo token AI sedang habis. Coba lagi nanti atau hubungi admin.',
+    en: 'AI token quota or balance is exhausted. Try again later or contact the admin.',
+  },
+  tutorErrorRateLimit: {
+    id: 'Terlalu banyak permintaan dalam waktu singkat. Tunggu sebentar lalu coba lagi.',
+    en: 'Too many requests in a short time. Please wait a moment and try again.',
+  },
+  tutorErrorTimeout: {
+    id: 'Koneksi ke AI terlalu lama (timeout). Coba kirim ulang pertanyaanmu.',
+    en: 'The AI connection timed out. Please resend your question.',
+  },
+  tutorErrorNotConfigured: {
+    id: 'Layanan AI belum dikonfigurasi di server.',
+    en: 'The AI service is not configured on the server.',
+  },
+  tutorErrorUnavailable: {
+    id: 'Profesor Mizou sedang tidak dapat dihubungi saat ini. Coba lagi beberapa saat lagi.',
+    en: 'Professor Mizou is unavailable right now. Please try again in a moment.',
+  },
+  tutorTruncatedNote: {
+    id: '(Jawaban terpotong karena batas panjang token AI.)',
+    en: '(Reply cut short due to the AI token length limit.)',
+  },
   tutorYou: { id: 'Kamu', en: 'You' },
 
   // ── Incident card ────────────────────────────────────────────────────────

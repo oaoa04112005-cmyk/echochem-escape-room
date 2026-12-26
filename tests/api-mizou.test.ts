@@ -459,7 +459,7 @@ describe('Profesor Mizou API', () => {
     }
   });
 
-  it('maps upstream non-2xx, empty replies, and network errors to 502 without leaking details', async () => {
+  it('maps upstream non-2xx, empty replies, network errors, quota exhaustion, rate limits, and timeouts clearly', async () => {
     fetchMock.mockResolvedValueOnce(
       new Response('upstream secret error body sk-live-SECRET', { status: 500 }),
     );
@@ -467,6 +467,34 @@ describe('Profesor Mizou API', () => {
     expect(failed.statusCode).toBe(502);
     expect(failed.body).toEqual({ error: 'ai_unavailable' });
     expect(JSON.stringify(failed.body)).not.toContain('SECRET');
+
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ error: { code: 'insufficient_quota', message: 'You exceeded your current quota' } }), { status: 429 }),
+    );
+    const quota429 = await call({ message: 'halo' });
+    expect(quota429.statusCode).toBe(503);
+    expect(quota429.body).toEqual({ error: 'ai_quota_exceeded' });
+
+    fetchMock.mockResolvedValueOnce(
+      new Response('Payment required: out of credits', { status: 402 }),
+    );
+    const quota402 = await call({ message: 'halo' });
+    expect(quota402.statusCode).toBe(503);
+    expect(quota402.body).toEqual({ error: 'ai_quota_exceeded' });
+
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ error: { message: 'Too many requests, slow down' } }), { status: 429 }),
+    );
+    const upstreamLimit = await call({ message: 'halo' });
+    expect(upstreamLimit.statusCode).toBe(429);
+    expect(upstreamLimit.body).toEqual({ error: 'ai_rate_limited' });
+
+    const abortErr = new Error('The operation was aborted');
+    abortErr.name = 'AbortError';
+    fetchMock.mockRejectedValueOnce(abortErr);
+    const timeout = await call({ message: 'halo' });
+    expect(timeout.statusCode).toBe(504);
+    expect(timeout.body).toEqual({ error: 'ai_timeout' });
 
     fetchMock.mockResolvedValueOnce(upstreamOk('   '));
     const empty = await call({ message: 'halo' });
@@ -485,6 +513,24 @@ describe('Profesor Mizou API', () => {
     const noChoices = await call({ message: 'halo' });
     expect(noChoices.statusCode).toBe(502);
     expect(noChoices.body).toEqual({ error: 'ai_unavailable' });
+  });
+
+  it('flags truncated: true when upstream stops with finish_reason length', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    fetchMock.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          choices: [{ message: { content: 'Potongan jawaban...' }, finish_reason: 'length' }],
+          usage: { prompt_tokens: 100, completion_tokens: 450, total_tokens: 550 },
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      ),
+    );
+    const res = await call({ message: 'jelaskan panjang' });
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toEqual({ reply: 'Potongan jawaban...', truncated: true });
+    expect(warnSpy).toHaveBeenCalled();
+    warnSpy.mockRestore();
   });
 
   it('trims and caps the upstream reply at 1500 characters', async () => {
