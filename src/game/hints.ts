@@ -27,7 +27,7 @@ interface KeywordFallback {
 }
 
 const SIMPLIFY_RE =
-  /\b(gak\s*paham|ga\s*paham|nggak\s*paham|tidak\s*paham|belum\s*paham|bingung|maksudnya|apa\s+itu|lebih\s+sederhana|bahasa\s+sederhana|don'?t\s+understand|not\s+clear|confused|simpler|explain\s+again|in\s+simple)\b/i;
+  /\b(gak\s*paham|ga\s*paham|nggak\s*paham|tidak\s*paham|belum\s*paham|bingung|maksudnya|lebih\s+sederhana|bahasa\s+sederhana|don'?t\s+understand|not\s+clear|confused|simpler|explain\s+again|in\s+simple)\b/i;
 
 const INCIDENT_RE =
   /\b(insiden|ledakan|meledak|kecelakaan|terbakar|melepuh|luka|tumpah|meluap|incident|explosion|explode|accident|burn|spill|boil\s*over|overflow)\b/i;
@@ -58,7 +58,7 @@ const KEYWORD_FALLBACKS: KeywordFallback[] = [
   },
   {
     id: 'acid-base',
-    re: /\b(asam\s*(?:vs|versus|dan|atau)\s*basa|beda\s+asam|acid\s*(?:vs|versus|and|or)\s*base|alkali|alkaline|sifat\s+asam|sifat\s+basa)\b/i,
+    re: /\b(asam\s*(?:[-\s]+|\s*(?:vs|versus|dan|atau)\s*)basa|beda\s+asam|acid\s*(?:[-\s]+|\s*(?:vs|versus|and|or)\s*)base|alkali|alkaline|sifat\s+asam|sifat\s+basa)\b/i,
     text: {
       id: 'Sederhananya, cairan asam (pH di bawah 7) itu seperti air jeruk nipis atau cuka—bisa terasa perih dan mengikis kerak atau logam. Sementara cairan basa (pH di atas 7) itu seperti air sabun atau pemutih—terasa licin di kulit dan tetap bisa membuat iritasi kalau terlalu kuat.\n\nKalau keduanya sama-sama bisa merusak bila terlalu pekat, angka sekitar berapa di skala pH yang menandakan cairan sudah seimbang?',
       en: 'Put simply, acidic liquids (pH below 7) are like lime juice or vinegar—they sting and can eat away scale or metal. Basic (alkaline) liquids (pH above 7) are like soapy water or bleach—they feel slippery and can still irritate skin if too strong.\n\nIf both extremes can cause harm when concentrated, which part of the pH scale marks a balanced liquid?',
@@ -126,7 +126,7 @@ const KEYWORD_FALLBACKS: KeywordFallback[] = [
   },
   {
     id: 'cleaner-mixing',
-    re: /\b(pemutih|bleach|klorin|chlorine|naocl|hcl|amonia|ammonia|kloramin|chloramine|cuka|vinegar|campur\s+pembersih|mix\s+cleaner|label|pembersih|asam|acid)\b/i,
+    re: /\b(pemutih|bleach|klorin|chlorine|naocl|hcl|amonia|ammonia|kloramin|chloramine|cuka|vinegar|campur\s+pembersih|mix\s+cleaner|pembersih\s+asam|acid(?:ic)?\s+cleaner|label|pembersih)\b/i,
     text: {
       id: 'Mencampur pemutih (NaOCl) dengan pembersih asam (HCl/cuka) bisa melepas gas klorin beracun, sedangkan mencampurnya dengan amonia menghasilkan gas kloramin yang juga sangat melukai saluran napas. Di kamar mandi rumah atau kos yang sempit, uapnya bisa membuat mata perih dan sesak napas dalam hitungan detik—jadi jangan pernah dicampur dan simpan terpisah.\n\nKalau menemukan dua botol pembersih dengan label yang berbeda, langkah paling aman apa yang harus kamu lakukan sebelum memakainya?',
       en: 'Mixing bleach (NaOCl) with acidic cleaners (HCl/vinegar) releases toxic chlorine gas, while mixing it with ammonia creates harsh chloramine gas that damages your lungs. In a small home or dorm bathroom, those fumes sting your eyes and cause coughing in seconds—so never mix them and always store them separately.\n\nIf you see two cleaning bottles with different labels, what is the safest rule to follow before using either one?',
