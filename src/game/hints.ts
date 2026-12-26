@@ -39,44 +39,107 @@ const DANGER_RE =
   /\b(kenapa.*berbahaya|mengapa.*berbahaya|apa\s+bahaya|risiko|why\s+is.*dangerous|hazard|risk)\b/i;
 
 const KEYWORD_FALLBACKS: KeywordFallback[] = [
+  // ── Room 1: pH Lab ────────────────────────────────────────────────────────
   {
-    id: 'topic-ph',
-    re: /\b(ph|netral|neutral|limbah|waste|deterjen|detergent|buang|drain|indikator|indicator|kubis|cabbage|asam\s*basa|alkali|acidic|basic|sungai|river|pipa|pipe)\b/i,
+    id: 'cabbage-indicator',
+    re: /\b(kubis|cabbage|antosianin|anthocyanin|indikator|indicator|warna\s+berubah|change\s+colou?r)\b/i,
     text: {
-      id: 'Limbah yang terlalu asam atau terlalu basa bisa merusak pipa dan membahayakan ikan serta tumbuhan air saat mengalir ke selokan atau sungai.\n\nBayangkan meneteskan cairan cuka pekat atau sabun keras ke kulit terus-menerus—pasti perih dan rusak. Karena itu di dapur maupun di game ini, kita cek warna indikator kubis ungu dulu lalu menetralkannya sedikit demi sedikit ke rentang pH 6,5–7,5 sebelum dibuang.\n\nMenurutmu, warna apa yang muncul di indikator kubis ungu saat limbah sudah aman dan netral?',
-      en: 'Waste that is too acidic or too basic can corrode pipes and harm fish and water plants when it enters drains or rivers.\n\nImagine splashing strong vinegar or harsh soap on your skin over and over—it irritates and damages tissue. That is why in daily life and in this game, we check the purple cabbage indicator colour first and neutralise slowly into pH 6.5–7.5 before draining.\n\nWhat colour do you expect on the purple cabbage indicator once the waste is safe and neutral?',
+      id: 'Kubis ungu mengandung zat warna alami bernama antosianin yang bisa berubah warna saat bertemu cairan asam, netral, atau basa. Ibarat "sensor warna" alami di dapur—warnanya bergerak ke arah merah/pink saat asam, ungu saat netral, dan biru/hijau/kuning saat basa.\n\nMenurutmu, warna apa yang akan terlihat di gelas sampel jika limbah rumah tangga masih bersifat asam?',
+      en: 'Purple cabbage contains a natural pigment called anthocyanin that shifts colour when it meets acidic, neutral, or basic liquids. Think of it as a kitchen-friendly colour sensor—turning pink/red in acid, purple when neutral, and blue/green/yellow in base.\n\nWhat colour would you expect in the sample beaker if the household waste is still acidic?',
     },
   },
   {
-    id: 'topic-soap',
-    re: /\b(minyak|jelantah|oil|sabun|soap|naoh|soda\s*api|lye|tare|timbang|weigh|scale|saponifikasi|saponify|saring|filter)\b/i,
+    id: 'neutralize-waste',
+    re: /\b(netral|netralkan|dinetralkan|neutral|neutralis[ea]|neutraliz[ea]|dibuang|buang\s+limbah|limbah|waste|drain|deterjen|detergent|sungai|river|pipa|pipe)\b/i,
     text: {
-      id: 'Saat mengolah minyak jelantah menjadi sabun, dua hal paling penting adalah takaran yang tepat dan urutan pencampuran yang aman. Tombol TARE menolkan berat wadah agar NaOH tidak kelebihan, sedangkan NaOH selalu dimasukkan sedikit demi sedikit ke dalam air (bukan air ke NaOH) agar panasnya tidak memercik.\n\nDi rumah atau kos, reaksi NaOH dengan air cepat terasa sangat panas seperti menyiram kerak dengan air mendidih. Jadi cairan disaring perlahan pada suhu aman lalu diaduk pada sekitar 45–60 °C agar menyatu merata.\n\nMenurutmu, apa yang bisa terjadi kalau seseorang menuangkan air langsung ke tumpukan NaOH kering?',
-      en: 'When turning used cooking oil into soap, accurate weighing and safe mixing order matter most. Pressing TARE zeroes out the container weight so you do not add too much NaOH, and NaOH is always added slowly into water (never water into NaOH) so the heat does not splash back.\n\nAt home or in a dorm, NaOH reacting with water heats up rapidly and can spit caustic droplets. That is why the oil is filtered calmly at a safe temperature and stirred at roughly 45–60 °C so everything blends evenly.\n\nWhat do you think could happen if someone poured water directly onto a pile of dry NaOH?',
+      id: 'Limbah cair yang terlalu asam atau terlalu basa bisa mengikis pipa dan membahayakan ikan serta tumbuhan air begitu masuk ke selokan atau sungai. Menetralkannya ke rentang pH aman sekitar 6,5–7,5 itu seperti menyeimbangkan air panas dengan air dingin supaya tidak lagi melukai.\n\nDi meja limbah nanti, cairan mana yang perlu kamu cek warnanya lebih dulu sebelum menentukan aman atau belum untuk dibuang?',
+      en: 'Liquid waste that is too acidic or too basic can corrode pipes and harm fish and water plants once it reaches drains or rivers. Neutralising it into the safe pH 6.5–7.5 range is like balancing hot and cold water so it no longer causes harm.\n\nAt the waste bench, what should you check first before deciding whether the sample is safe to drain?',
     },
   },
   {
-    id: 'topic-bleach',
-    re: /\b(pemutih|bleach|klorin|chlorine|naocl|hcl|cuka|vinegar|ventilasi|ventilation|lemari\s*asam|fume\s*hood|sash|gas|label)\b/i,
+    id: 'acid-base',
+    re: /\b(asam\s*(?:vs|versus|dan|atau)\s*basa|beda\s+asam|acid\s*(?:vs|versus|and|or)\s*base|alkali|alkaline|sifat\s+asam|sifat\s+basa)\b/i,
     text: {
-      id: 'Pemutih (NaOCl) dan pembersih asam (HCl atau cuka) tidak pernah boleh dicampur karena reaksinya langsung melepas gas klorin yang beracun dan merusak saluran napas. Menyimpan keduanya terpisah dan membaca label terlebih dahulu adalah perlindungan utama.\n\nDi kamar mandi rumah atau kos yang sempit, mencampur dua botol pembersih sekaligus sering membuat mata perih dan sesak napas dalam hitungan detik. Lemari asam atau kipas ventilasi hanya membantu mengurangi uap sisa—itu tetap tidak membuat pencampuran pemutih dan asam menjadi boleh.\n\nKalau menemukan dua cairan pembersih tanpa label yang jelas di dekat wastafel, langkah aman apa yang sebaiknya kamu ambil?',
-      en: 'Bleach (NaOCl) and acidic cleaners (HCl or vinegar) must never be mixed because they react immediately to release toxic chlorine gas that harms your airways. Reading labels first and storing them separately is your main protection.\n\nIn a small home or dorm bathroom, mixing two cleaners at once can sting your eyes and cause coughing in seconds. A fume hood or ventilation fan only helps clear stray fumes—it never makes mixing bleach and acid safe.\n\nIf you find two unlabelled cleaning bottles next to a sink, what is the safest step to take first?',
+      id: 'Sederhananya, cairan asam (pH di bawah 7) itu seperti air jeruk nipis atau cuka—bisa terasa perih dan mengikis kerak atau logam. Sementara cairan basa (pH di atas 7) itu seperti air sabun atau pemutih—terasa licin di kulit dan tetap bisa membuat iritasi kalau terlalu kuat.\n\nKalau keduanya sama-sama bisa merusak bila terlalu pekat, angka sekitar berapa di skala pH yang menandakan cairan sudah seimbang?',
+      en: 'Put simply, acidic liquids (pH below 7) are like lime juice or vinegar—they sting and can eat away scale or metal. Basic (alkaline) liquids (pH above 7) are like soapy water or bleach—they feel slippery and can still irritate skin if too strong.\n\nIf both extremes can cause harm when concentrated, which part of the pH scale marks a balanced liquid?',
     },
   },
   {
-    id: 'topic-electric',
-    re: /\b(listrik|electric|breaker|sekring|overload|beban|stop\s*kontak|outlet|kabel|korslet|short\s*circuit|pemanas|heater|watt|ampere)\b/i,
+    id: 'ph-definition',
+    re: /\b(ph|skala\s+ph|ph\s+scale|angka\s+ph)\b/i,
     text: {
-      id: 'Memasang terlalu banyak alat berdaya besar di satu jalur listrik membuat kabel cepat panas dan memicu pemutus arus (breaker) turun. Itu sebabnya beban perlu dibatasi sebelum menyalakan pemanas.\n\nBayangkan di kamar kos kamu menyalakan teko listrik, setrika, dan hair dryer di satu terminal colokan bersamaan—kabel bisa terasa hangat bahkan berbau hangus sebelum listrik padam. Di game ini, matikan atau lepas beban yang tidak perlu agar proses tetap aman.\n\nAlat mana yang sebaiknya kamu periksa atau lepaskan lebih dulu supaya arus listrik tidak kelebihan beban?',
-      en: 'Plugging too many high-power appliances into one circuit overheats the wires and trips the breaker. That is why the electrical load needs to be kept under the limit before running a heater.\n\nImagine running a kettle, an iron, and a hair dryer off one power strip in a dorm room—the cord heats up and can smell burnt before the power cuts out. In this game, turn off or unplug extra loads so the work stays safe.\n\nWhich device should you check or unplug first to stop the circuit from overloading?',
+      id: 'pH adalah ukuran sederhana (skala 0 sampai 14) untuk melihat apakah suatu cairan bersifat asam, netral, atau basa. Bayangkan seperti termometer, tapi bukan mengukur panas-dingin melainkan seberapa asam atau basanya sebuah larutan—air murni ada di tengah (pH 7).\n\nMenurutmu, cairan yang punya pH 3 atau pH 12 itu aman tidak kalau langsung dibuang ke saluran air tanpa dicek dulu?',
+      en: 'pH is a simple scale from 0 to 14 that tells us whether a liquid is acidic, neutral, or basic. Think of it like a thermometer, except instead of measuring hot or cold it measures how acidic or basic a solution is—pure water sits right in the middle at pH 7.\n\nDo you think a liquid at pH 3 or pH 12 is safe to pour straight down the drain without checking first?',
     },
   },
+
+  // ── Room 2: Soap Lab ──────────────────────────────────────────────────────
+  {
+    id: 'electric-overload',
+    re: /\b(listrik|electric|breaker|sekring|overload|beban|stop\s*kontak|outlet|kabel|korslet|short\s*circuit|watt|ampere)\b/i,
+    text: {
+      id: 'Memasang terlalu banyak alat berdaya besar di satu jalur listrik membuat kabel cepat panas dan memicu pemutus arus (breaker) turun untuk mencegah kebakaran. Bayangkan di kamar kos kamu menyalakan setrika, teko listrik, dan hair dryer di satu terminal colokan bersamaan—bebannya melampaui batas aman.\n\nDi ruang ini, alat mana yang sebaiknya kamu periksa atau matikan lebih dulu sebelum menyalakan pemanas?',
+      en: 'Plugging too many high-power appliances into one circuit overheats the wires and trips the breaker to prevent a fire. Imagine running an iron, kettle, and hair dryer off one power strip in a dorm room—the load crosses the safe limit.\n\nIn this room, which extra appliance should you inspect or unplug before turning on the heater?',
+    },
+  },
+  {
+    id: 'tare-function',
+    re: /\b(tare|nolkan|zero\s*out|timbang|weigh|neraca|scale)\b/i,
+    text: {
+      id: 'Tombol TARE berfungsi mengembalikan angka timbangan ke nol setelah wadah diletakkan di atasnya. Ibarat menimbang tepung di mangkuk dapur: kita tentu mau tahu berat tepungnya saja, bukan berat tepung ditambah berat mangkuk—supaya takaran NaOH tidak kelebihan.\n\nMenurutmu, apa akibatnya bagi reaksi sabun kalau berat wadah ikut terhitung sebagai berat NaOH?',
+      en: 'The TARE button resets the scale back to zero after you place the empty container on top. It is just like weighing flour in a kitchen bowl: you only want the flour’s weight, not the bowl’s—so you do not accidentally overdose the NaOH.\n\nWhat do you think would happen to the soap mixture if the container weight got counted as NaOH?',
+    },
+  },
+  {
+    id: 'naoh-safety',
+    re: /\b(naoh|soda\s*api|lye|caustic|korosif|corrosive|eksoterm|eksotermis|exotherm|exothermic|air\s+ke\s+naoh|water\s+into\s+naoh)\b/i,
+    text: {
+      id: 'NaOH (soda api) bersifat korosif sehingga dapat melukai kulit dan mata, dan sifatnya eksotermis—artinya langsung melepas banyak panas saat dilarutkan dalam air. Karena itu NaOH selalu ditaburkan sedikit demi sedikit ke dalam air (bukan air ke tumpukan NaOH) agar tidak memercik panas seperti menyiram minyak panas dengan air.\n\nKalau begitu, perlengkapan pelindung apa yang wajib kamu pakai dulu sebelum mulai menimbang atau melarutkan NaOH?',
+      en: 'NaOH (caustic soda) is corrosive—it can burn skin and eyes—and exothermic, meaning it releases intense heat the moment it dissolves in water. That is why NaOH is always added slowly into water (never water onto dry NaOH), so it does not boil up and splash.\n\nWith that hazard in mind, what protective gear should you put on before weighing or dissolving NaOH?',
+    },
+  },
+  {
+    id: 'oil-filtration',
+    re: /\b(saring|filtrasi|filter|jelantah|used\s*oil|ampas|kotoran\s+minyak)\b/i,
+    text: {
+      id: 'Filtrasi minyak jelantah bertujuan memisahkan remah makanan, arang halus, dan kotoran sisa gorengan sebelum minyak diubah menjadi sabun. Sama seperti menyaring teh dengan saringan supaya ampasnya tidak ikut terminum, minyak yang bersih membuat reaksi sabun lebih merata dan aman.\n\nMenurutmu, kenapa minyak jelantah sebaiknya disaring perlahan pada suhu aman dan bukan saat masih mendidih?',
+      en: 'Filtering used cooking oil removes food crumbs, charred specks, and debris before turning the oil into soap. Just like straining tea leaves so your drink stays clear, cleaner oil helps the soap reaction go smoothly and safely.\n\nWhy do you think you should filter used oil calmly at a safe temperature instead of while it is still scorching hot?',
+    },
+  },
+  {
+    id: 'heating-saponification',
+    re: /\b(panas|dipanaskan|pemanasan|heat|heating|suhu|temp|temperature|saponifikasi|saponification|saponify|rebus|boil|aduk|stir|sabun|soap)\b/i,
+    text: {
+      id: 'Pemanasan lembut membantu partikel bahan bergerak lebih cepat sehingga proses reaksi atau ekstraksi warna berjalan efektif—seperti menyeduh teh yang jauh lebih cepat larut di air hangat dibanding air dingin. Pada saponifikasi (pembuatan sabun), suhu hangat terkendali di kisaran 45–60 °C membantu minyak dan larutan NaOH menyatu tanpa mendidih atau meluap.\n\nMenurutmu, apa risiko yang bisa terjadi kalau api atau suhu pemanas dinaikkan terlalu tinggi terus-menerus?',
+      en: 'Gentle heating makes molecules move faster so mixing or extracting colour happens effectively—just like tea brews much quicker in warm water than in ice water. During saponification (soapmaking), steady warmth around 45–60 °C helps the oil and NaOH solution blend smoothly without boiling over.\n\nWhat risk could happen if the heat were cranked up way too high for too long?',
+    },
+  },
+
+  // ── Room 3: Fume Hood Lab ─────────────────────────────────────────────────
+  {
+    id: 'fume-hood',
+    re: /\b(lemari\s*asam|fume\s*hood|sash|ventilasi|ventilation|blower|kipas|exhaust|hisap|airflow|aliran\s+udara)\b/i,
+    text: {
+      id: 'Lemari asam (fume hood) bekerja seperti penyedot asap dapur versi laboratorium: ia menarik uap dan gas keluar ruangan agar tidak terhirup olehmu. Kaca depannya (sash) juga ikut menjaga arah aliran udara tetap kuat sekaligus menjadi perisai pelindung—meski begitu, lemari asam tetap tidak membuat pencampuran pemutih dan asam menjadi boleh.\n\nDi ruang ini, apa yang perlu kamu periksa pada kipas dan kaca depan lemari asam agar uap tidak keluar ke wajahmu?',
+      en: 'A fume hood works like a laboratory-grade kitchen range hood: it pulls fumes and vapours away from your breathing zone and vents them safely out. Its sliding front glass (sash) both strengthens airflow and shields your face—though it still never makes mixing bleach and acid acceptable.\n\nIn this room, what should you check on the fan and the front sash so fumes stay out of your face?',
+    },
+  },
+  {
+    id: 'cleaner-mixing',
+    re: /\b(pemutih|bleach|klorin|chlorine|naocl|hcl|amonia|ammonia|kloramin|chloramine|cuka|vinegar|campur\s+pembersih|mix\s+cleaner|label|pembersih|asam|acid)\b/i,
+    text: {
+      id: 'Mencampur pemutih (NaOCl) dengan pembersih asam (HCl/cuka) bisa melepas gas klorin beracun, sedangkan mencampurnya dengan amonia menghasilkan gas kloramin yang juga sangat melukai saluran napas. Di kamar mandi rumah atau kos yang sempit, uapnya bisa membuat mata perih dan sesak napas dalam hitungan detik—jadi jangan pernah dicampur dan simpan terpisah.\n\nKalau menemukan dua botol pembersih dengan label yang berbeda, langkah paling aman apa yang harus kamu lakukan sebelum memakainya?',
+      en: 'Mixing bleach (NaOCl) with acidic cleaners (HCl/vinegar) releases toxic chlorine gas, while mixing it with ammonia creates harsh chloramine gas that damages your lungs. In a small home or dorm bathroom, those fumes sting your eyes and cause coughing in seconds—so never mix them and always store them separately.\n\nIf you see two cleaning bottles with different labels, what is the safest rule to follow before using either one?',
+    },
+  },
+
+  // ── Shared PPE ────────────────────────────────────────────────────────────
   {
     id: 'topic-ppe',
     re: /\b(jas\s*lab|lab\s*coat|sarung\s*tangan|gloves|apd|ppe|loker|locker|pelindung|protect|celemek|apron|baju)\b/i,
     text: {
-      id: 'Alat pelindung diri seperti jas lab dan sarung tangan berperan sebagai penghalang pertama antara kulit atau bajumu dengan panas dan percikan cairan kimia. Memakainya di awal membuat risiko iritasi atau luka bakar jauh berkurang.\n\nSama seperti memakai celemek dan sarung tangan kain saat menggoreng di dapur supaya percikan minyak tidak langsung kena badan. Tanpa lapisan pelindung, kesalahan kecil pun langsung berdampak ke tubuh.\n\nMenurutmu, bagian tubuh mana yang paling rentan terkena percikan kalau bekerja tanpa perlindungan itu?',
-      en: 'Personal protective equipment such as a lab coat and gloves acts as the first barrier between your skin or clothes and heat or chemical splashes. Putting it on at the start greatly reduces the risk of burns or irritation.\n\nIt works just like wearing an apron and oven mitts while frying in the kitchen so hot oil does not hit your skin directly. Without that barrier, even a small splash causes harm.\n\nWhich parts of your body are most exposed to splashes if you work without that protection?',
+      id: 'Alat pelindung diri seperti jas lab dan sarung tangan berperan sebagai penghalang pertama antara kulit atau bajumu dengan panas dan percikan cairan kimia. Sama seperti memakai celemek dan sarung tangan kain saat menggoreng supaya percikan minyak tidak langsung kena badan.\n\nMenurutmu, bagian tubuh mana yang paling rentan terkena percikan kalau seseorang bekerja tanpa perlindungan itu?',
+      en: 'Personal protective equipment such as a lab coat and gloves acts as the first barrier between your skin or clothes and heat or chemical splashes. It works just like wearing an apron and oven mitts while frying so hot oil does not hit your skin directly.\n\nWhich parts of your body are most exposed to splashes if someone works without that protection?',
     },
   },
 ];

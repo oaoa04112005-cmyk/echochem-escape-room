@@ -406,6 +406,51 @@ describe('Profesor Mizou API', () => {
     errSpy.mockRestore();
   });
 
+  it('forwards beginner chemistry questions (ID and EN) with explain-first and strict bilingual rules', async () => {
+    const idQuestions = ['pH itu apa', 'kenapa harus dinetralkan', 'kenapa dipanaskan'];
+    for (const message of idQuestions) {
+      fetchMock.mockResolvedValueOnce(
+        upstreamOk('Penjelasan sederhana untuk pemula. Apa langkah yang cocok di ruangan ini?'),
+      );
+      const res = await call({
+        message,
+        context: { roomId: 'room1', language: 'id' },
+      });
+      expect(res.statusCode).toBe(200);
+      expect(res.body.reply).toBe(
+        'Penjelasan sederhana untuk pemula. Apa langkah yang cocok di ruangan ini?',
+      );
+      const lastPayload = sent(fetchMock.mock.calls.length - 1).payload;
+      const sys = lastPayload.messages[0]?.content ?? '';
+      expect(sys).toContain('Jelaskan singkat dulu, baru tanya balik');
+      expect(sys).toContain('DILARANG membocorkan jawaban akhir');
+      expect(sys).toContain('Bahasa: Indonesia');
+      expect(sys).toContain('ikuti bahasa pertanyaan pemain tersebut');
+      expect(lastPayload.messages.at(-1)).toEqual({ role: 'user', content: message });
+    }
+
+    const enQuestions = ['what is pH', 'why neutralize waste', 'why heat the mixture'];
+    for (const message of enQuestions) {
+      fetchMock.mockResolvedValueOnce(
+        upstreamOk('A simple beginner explanation first. What step fits this room?'),
+      );
+      const res = await call({
+        message,
+        context: { roomId: 'room2', language: 'en' },
+      });
+      expect(res.statusCode).toBe(200);
+      expect(res.body.reply).toBe(
+        'A simple beginner explanation first. What step fits this room?',
+      );
+      const lastPayload = sent(fetchMock.mock.calls.length - 1).payload;
+      const sys = lastPayload.messages[0]?.content ?? '';
+      expect(sys).toContain('Jelaskan singkat dulu, baru tanya balik');
+      expect(sys).toContain('Bahasa: English');
+      expect(sys).toContain('Bahasa Inggris yang jelas dan ramah pemula');
+      expect(lastPayload.messages.at(-1)).toEqual({ role: 'user', content: message });
+    }
+  });
+
   it('maps upstream non-2xx, empty replies, and network errors to 502 without leaking details', async () => {
     fetchMock.mockResolvedValueOnce(
       new Response('upstream secret error body sk-live-SECRET', { status: 500 }),
