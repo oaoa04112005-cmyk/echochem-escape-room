@@ -420,7 +420,7 @@ export default async function handler(req, res) {
       ...history,
       { role: 'user', content: message },
     ],
-    max_tokens: context.language === 'both' ? 750 : 450,
+    max_tokens: context.language === 'both' ? 1400 : 900,
     temperature: 0.4,
   };
 

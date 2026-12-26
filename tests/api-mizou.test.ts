@@ -274,7 +274,7 @@ describe('Profesor Mizou API', () => {
     expect(headers['Content-Type']).toBe('application/json');
     expect(payload.model).toBe('test-model');
     expect(payload.temperature).toBe(0.4);
-    expect(payload.max_tokens).toBe(450);
+    expect(payload.max_tokens).toBe(900);
 
     expect(payload.messages[0]?.role).toBe('system');
     const systemPrompt = payload.messages[0]?.content ?? '';
@@ -366,10 +366,10 @@ describe('Profesor Mizou API', () => {
     expect(laxSystem).toContain('Langkah selesai: belum ada');
     expect(laxSystem).toContain('Benda di tangan: tangan kosong');
     expect(laxSystem).toContain('Insiden terakhir: belum ada');
-    expect(lax.max_tokens).toBe(750);
+    expect(lax.max_tokens).toBe(1400);
 
     await call({ message: 'halo', context: { language: 'fortnite' } });
-    expect(sent(2).payload.max_tokens).toBe(450);
+    expect(sent(2).payload.max_tokens).toBe(900);
   });
 
   it('does not double-append /chat/completions when AI_BASE_URL already includes it', async () => {
