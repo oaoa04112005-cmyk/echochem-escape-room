@@ -545,20 +545,28 @@ export const UI = {
 
   // ── Direct-manipulation hints ───────────────────────────────────────────
   ixCutHint: {
-    id: 'Usapkan pisau melintasi kubis (atau ketuk)',
-    en: 'Swipe the knife across the cabbage (or tap)',
+    id: 'Usap pisau melintasi kubis untuk mengirisnya',
+    en: 'Swipe the knife across the cabbage to slice it',
   },
   ixStoveHint: {
-    id: 'Seret kenop untuk mengatur api; ketuk panci untuk menyentuhnya',
-    en: 'Drag the knob to set the heat; tap the pot to touch it',
+    id: 'Seret kenop untuk mengatur api; seret tangan atau kain ke panci untuk menyentuhnya',
+    en: 'Drag the knob to set the heat; drag your hand or cloth onto the pot to touch it',
   },
   ixStoveAddHint: {
-    id: 'Ketuk atau seret kubis cincang ke dalam panci',
-    en: 'Tap or drag the chopped cabbage into the pot',
+    id: 'Seret kubis cincang ke dalam panci',
+    en: 'Drag the chopped cabbage into the pot',
   },
   ixWasteIndicatorHint: {
-    id: 'Ketuk botol indikator untuk meneteskan ke dalam gelas',
-    en: 'Tap the indicator bottle to drip into the beaker',
+    id: 'Seret botol indikator ke gelas kimia',
+    en: 'Drag the indicator bottle into the beaker',
+  },
+  ixWasteReagentHint: {
+    id: 'Seret botol NaOH atau HCl ke gelas untuk menetralkan',
+    en: 'Drag the NaOH or HCl bottle into the beaker to neutralise',
+  },
+  ixWasteTasteHint: {
+    id: 'Seret gelas ke mulut untuk mencicipi (berisiko)',
+    en: 'Drag the beaker to the mouth to taste it (risky)',
   },
   ixWasteDisposeHint: {
     id: 'Seret gelas ke wastafel untuk membuang limbah',
@@ -569,32 +577,44 @@ export const UI = {
     en: 'Swipe the fan to cool the oil; drag the oil jug into the funnel to filter',
   },
   ixScaleHint: {
-    id: 'Ketuk TARE pada timbangan, lalu seret sampel ke atas piring',
-    en: 'Tap TARE on the scale, then drag the sample onto the pan',
+    id: 'Seret mangkuk atau kertas ke piring untuk TARE, lalu seret sampel ke piring',
+    en: 'Drag the bowl or paper onto the pan to tare, then drag the sample onto the pan',
+  },
+  ixScaleRetryHint: {
+    id: 'Seret mangkuk berisi minyak salah dari piring untuk mengulang',
+    en: 'Drag the wrong-oil bowl off the pan to redo it',
   },
   ixLyeHint: {
-    id: 'Seret sendok NaOH ke gelas (3 bagian), lalu usap bolak-balik untuk mengaduk',
-    en: 'Drag the NaOH spoon into the beaker (3 parts), then swipe back and forth to stir',
+    id: 'Seret sendok NaOH ke gelas (3 bagian), lalu usap bolak-balik di dalam gelas untuk mengaduk',
+    en: 'Drag the NaOH spoon into the beaker (3 parts), then swipe back and forth inside the beaker to stir',
+  },
+  ixLyePickHint: {
+    id: 'Seret botol NaOH ke tangan untuk mengambilnya kembali',
+    en: 'Drag the NaOH jar onto your hand to pick it back up',
   },
   ixHotplateHint: {
-    id: 'Seret pengatur panas untuk mengatur suhu, lalu usap di dalam panci untuk mengaduk',
-    en: 'Drag the heat control to set the temperature, then swipe inside the pot to stir',
+    id: 'Seret minyak dan larutan NaOH ke panci, atur panas, lalu gosok di dalam panci untuk mengaduk',
+    en: 'Drag the oil and NaOH solution into the pot, set the heat, then scrub inside the pot to stir',
+  },
+  ixHotplateRetryHint: {
+    id: 'Seret panci gagal ke tempat buang untuk mengulang',
+    en: 'Drag the failed batch to the bin to redo it',
   },
   ixSinkHint: {
-    id: 'Usap tangan di bawah keran untuk membasuh, lalu usap kain untuk mengeringkan',
-    en: 'Swipe your hands under the tap to wash, then swipe the cloth to dry',
+    id: 'Gosok tangan di bawah keran untuk membasuh, lalu seret kain ke tangan untuk mengeringkan',
+    en: 'Rub your hands under the tap to wash, then drag the cloth onto your hands to dry',
   },
   ixPanelHint: {
-    id: 'Balik sakelar pemutus pada panel listrik (seret atau ketuk)',
-    en: 'Flip the breaker switches on the panel (drag or tap)',
+    id: 'Seret tuas sakelar ke atas untuk menyalakan atau mereset breaker',
+    en: 'Drag the breaker levers upward to switch on or reset',
   },
   ixHoodHint: {
-    id: 'Ketuk kipas untuk menyalakan ventilasi, lalu seret sash ke posisi kerja dan tutup',
-    en: 'Tap the fan to turn on ventilation, then drag the sash to working and closed positions',
+    id: 'Seret sakelar ventilasi ke atas, lalu seret sash ke posisi kerja dan tutup',
+    en: 'Drag the ventilation switch up, then drag the sash to working and closed positions',
   },
   ixBottlesHint: {
-    id: 'Ketuk tiap botol untuk membaca labelnya',
-    en: 'Tap each bottle to read its label',
+    id: 'Seret kaca pembesar ke tiap botol untuk membaca labelnya',
+    en: 'Drag the magnifier over each bottle to read its label',
   },
   ixStorageHint: {
     id: 'Seret botol ke rak yang sesuai',
@@ -604,9 +624,13 @@ export const UI = {
     id: 'Seret stiker label ke botol',
     en: 'Drag the label sticker onto the bottle',
   },
+  ixLabelUnsafeHint: {
+    id: 'Jangan seret botol tanpa label ke rak penyimpanan',
+    en: 'Never drag the unlabelled bottle to the storage shelf',
+  },
   ixMixHint: {
-    id: 'Seret botol ke gelas untuk mencampurnya',
-    en: 'Drag a bottle into the beaker to mix them',
+    id: 'Seret kedua botol ke gelas kimia untuk mencampurnya',
+    en: 'Drag both bottles into the beaker to mix them',
   },
 
   // ── Errors & loading ─────────────────────────────────────────────────────

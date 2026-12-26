@@ -24,6 +24,20 @@ export interface DragOptions {
 
 const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
 
+/** True when the click was produced by keyboard activation (Enter/Space), not a pointer tap. */
+export const isKeyboardClick = (event: Event): boolean => event instanceof MouseEvent && event.detail === 0;
+
+/** Topmost drop target under the pointer, ignoring the element being dragged. */
+export const targetAt = (info: DragInfo, selector: string): HTMLElement | null => {
+  const prev = info.el.style.pointerEvents;
+  info.el.style.pointerEvents = 'none';
+  try {
+    return dropTargetAt(info.event, selector);
+  } finally {
+    info.el.style.pointerEvents = prev;
+  }
+};
+
 /** Topmost element under the pointer matching a selector (for drag-to-target drops). */
 export const dropTargetAt = (event: PointerEvent, selector: string): HTMLElement | null => {
   const target = document.elementFromPoint(event.clientX, event.clientY);

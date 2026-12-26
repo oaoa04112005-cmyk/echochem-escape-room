@@ -7,7 +7,7 @@ import {
   requiredNaoh,
   stepOilCooling,
 } from '../game/chem';
-import { bindDrag, bindSwipe, dropTargetAt } from './gestureKit';
+import { bindDrag, isKeyboardClick, targetAt } from './gestureKit';
 import {
   createLiveRenderer,
   emptyState,
@@ -47,10 +47,7 @@ const renderFilter = (card: HTMLElement, env: PanelEnv): Cleanup => {
   let raf = 0;
   let lastTs = 0;
   let stopped = false;
-  let pouring = false;
-  let pourTimer = 0;
-  let dropTimer = 0;
-  let dragging = false;
+  let activeDrags = 0;
   let pendingDraw = false;
   let pendingForce = false;
   let suppress = false;
@@ -60,21 +57,25 @@ const renderFilter = (card: HTMLElement, env: PanelEnv): Cleanup => {
   let markerEl: HTMLElement | null = null;
   let thermoEl: HTMLElement | null = null;
   let potCapEl: HTMLElement | null = null;
+  let sceneEl: HTMLElement | null = null;
   let funnelEl: HTMLElement | null = null;
+  let potEl: HTMLElement | null = null;
 
   const oilMarker = (temp: number): number => Math.max(0, Math.min(100, ((temp - 20) / 160) * 100));
   const thermoHeight = (temp: number): number => Math.max(6, oilMarker(temp) * 0.62 + 8);
 
   const refreshRefs = (): void => {
+    sceneEl = live.querySelector<HTMLElement>('.r2f-scene');
     tempEl = live.querySelector<HTMLElement>('[data-el="filterTemp"]');
     markerEl = live.querySelector<HTMLElement>('[data-el="filterMarker"]');
     thermoEl = live.querySelector<HTMLElement>('[data-el="filterThermo"]');
     potCapEl = live.querySelector<HTMLElement>('[data-el="filterPotCap"]');
     funnelEl = live.querySelector<HTMLElement>('[data-drop="funnel"]');
+    potEl = live.querySelector<HTMLElement>('[data-drop="pot"]');
   };
 
-  // Live-update the gauge/thermometer while cooling without replacing the scene DOM
-  // (replacing it would restart the fan animation and break an active drag).
+  // The cooling simulation runs by itself; only the numeric gauge/thermometer
+  // refs are updated per frame so the scene DOM and an active drag stay intact.
   const paintTemp = (temp: number): void => {
     if (tempEl) tempEl.innerHTML = `${num(temp, 0)}<small>°C</small>`;
     if (markerEl) markerEl.style.left = `${oilMarker(temp).toFixed(1)}%`;
@@ -82,25 +83,45 @@ const renderFilter = (card: HTMLElement, env: PanelEnv): Cleanup => {
     if (potCapEl) potCapEl.textContent = `${num(temp, 0)}°C`;
   };
 
+  const clearOver = (): void => {
+    funnelEl?.classList.remove('is-over');
+    potEl?.classList.remove('is-over', 'is-water-over');
+  };
+
   const sceneHtml = (safe: boolean, temp: number): string => {
-    const fanDisabled = pouring || cooling || safe;
+    const fanDisabled = cooling || safe;
     const fanLabelKey = cooling ? 'filterCooling' : 'filterCoolBtn';
+    const waterBtn = safe
+      ? ''
+      : `<button type="button" class="r2f-water" data-water data-action="wrong" data-focus="wrong" aria-label="${escapeHtml(t('filterWater'))}">
+          <span class="r2f-water-visual" aria-hidden="true"><span class="r2f-water-glass"><span class="r2f-water-liquid"></span></span></span>
+          <span class="r2f-water-label">${icon('alert')} ${th('filterWater')}</span>
+        </button>`;
     return `
-      <div class="r2f-scene${safe ? ' is-safe' : ' is-hot'}${cooling ? ' is-cooling' : ''}${pouring ? ' is-pouring' : ''}" data-el="filterScene">
-        <div class="r2f-pot" aria-hidden="true">
-          <span class="r2f-steam"><i></i><i></i><i></i></span>
-          <span class="r2f-pot-body">
-            <span class="r2f-pot-oil"></span>
-            <span class="r2f-pot-shine"></span>
-          </span>
-          <span class="r2f-pot-handle"></span>
-          <span class="r2f-thermo"><span class="r2f-thermo-fill" data-el="filterThermo" style="height:${thermoHeight(temp).toFixed(1)}%"></span></span>
-          <span class="r2f-pot-cap" data-el="filterPotCap">${num(temp, 0)}°C</span>
+      <div class="r2f-scene${safe ? ' is-safe' : ' is-hot'}${cooling ? ' is-cooling' : ''}" data-el="filterScene">
+        <div class="r2f-hotzone">
+          <button type="button" class="r2f-pot" data-drop="pot" data-action="rush" data-focus="rush" aria-label="${escapeHtml(t('filterRush'))}">
+            <span class="r2f-steam" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="r2f-pot-body" aria-hidden="true">
+              <span class="r2f-pot-oil"></span>
+              <span class="r2f-pot-shine"></span>
+            </span>
+            <span class="r2f-pot-handle" aria-hidden="true"></span>
+            <span class="r2f-thermo" aria-hidden="true"><span class="r2f-thermo-fill" data-el="filterThermo" style="height:${thermoHeight(temp).toFixed(1)}%"></span></span>
+            <span class="r2f-pot-cap" data-el="filterPotCap" aria-hidden="true">${num(temp, 0)}°C</span>
+            <span class="r2f-risk-tag" aria-hidden="true">${icon('alert')} ${th('filterRush')}</span>
+          </button>
+          ${waterBtn}
         </div>
         <button type="button" class="r2f-fan${cooling ? ' is-cooling' : ''}" data-fan data-action="cool" data-focus="cool" aria-label="${escapeHtml(t(fanLabelKey))}" ${fanDisabled ? 'disabled' : ''}>
           <span class="r2f-fan-blades" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
           <span class="r2f-fan-air" aria-hidden="true"><i></i><i></i><i></i></span>
           <span class="r2f-fan-label">${th(fanLabelKey)}</span>
+        </button>
+        <button type="button" class="r2f-jug" data-jug data-action="slow" data-focus="slow" aria-label="${escapeHtml(t('filterSlow'))}">
+          <span class="r2f-jug-cap" aria-hidden="true"></span>
+          <span class="r2f-jug-body" aria-hidden="true"><span class="r2f-jug-oil"></span><span class="r2f-jug-shine"></span></span>
+          <span class="r2f-jug-label">${icon('filter')} ${th('filterSlow')}</span>
         </button>
         <div class="r2f-funnel" data-drop="funnel">
           <span class="r2f-funnel-stream" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -109,29 +130,13 @@ const renderFilter = (card: HTMLElement, env: PanelEnv): Cleanup => {
           <span class="r2f-jar" aria-hidden="true"><span class="r2f-jar-oil"></span><span class="r2f-jar-shine"></span></span>
           <span class="r2f-drop-hint" aria-hidden="true">${icon('drop')}</span>
         </div>
-        ${
-          pouring
-            ? ''
-            : `<button type="button" class="r2f-jug" data-jug data-sample="oil" data-action="slow" data-focus="slow" aria-label="${escapeHtml(t('filterSlow'))}">
-                <span class="r2f-jug-cap" aria-hidden="true"></span>
-                <span class="r2f-jug-body" aria-hidden="true"><span class="r2f-jug-oil"></span><span class="r2f-jug-shine"></span></span>
-                <span class="r2f-jug-label">${icon('filter')} ${th('filterSlow')}</span>
-              </button>`
-        }
       </div>`;
   };
 
   const build = (): string => {
-    const s = store.state;
-    const r2 = s.room2;
+    const r2 = store.state.room2;
     const temp = r2.oilTemp;
     const safe = temp <= SAFE_FILTER_TEMP;
-    if (pouring) {
-      return `
-        ${sceneHtml(safe, temp)}
-        ${note(icon('info') + ' ' + th('filterNote'), 'plain')}
-        ${panelFooter()}`;
-    }
     if (r2.oilFiltered) {
       return `
         <div class="result-banner result-good">
@@ -141,10 +146,6 @@ const renderFilter = (card: HTMLElement, env: PanelEnv): Cleanup => {
         ${note(icon('info') + ' ' + th('filterNote'), 'plain')}
         ${panelFooter()}`;
     }
-    const waterRisk =
-      temp > SAFE_FILTER_TEMP
-        ? `<button type="button" class="btn btn-danger-ghost btn-block" data-action="water" data-focus="water">${icon('alert')}<span>${th('filterWater')}</span></button>`
-        : '';
     return `
       ${sceneHtml(safe, temp)}
       <p class="hint-line r2-hint">${icon('touch')} ${th('ixFilterHint')}</p>
@@ -159,13 +160,6 @@ const renderFilter = (card: HTMLElement, env: PanelEnv): Cleanup => {
         <div class="temp-scale-labels" aria-hidden="true"><span>20°</span><span>60°</span><span>120°</span><span>180°</span></div>
         <p class="panel-note panel-note-${safe ? 'good' : 'warn'}">${th(safe ? 'filterSafe' : 'filterHot')}</p>
       </div>
-      <div class="risk-box">
-        <p class="risk-title">${icon('alert')} ${th('riskyChoices')}</p>
-        <div class="btn-row-col">
-          <button type="button" class="btn btn-danger-ghost btn-block" data-action="rush" data-focus="rush">${icon('alert')}<span>${th('filterRush')}</span></button>
-          ${waterRisk}
-        </div>
-      </div>
       ${note(icon('info') + ' ' + th('filterNote'), 'plain')}
       ${panelFooter()}`;
   };
@@ -173,7 +167,7 @@ const renderFilter = (card: HTMLElement, env: PanelEnv): Cleanup => {
   const renderer = createLiveRenderer(live, build);
   const draw = (force = false): void => {
     if (stopped) return;
-    if (dragging) {
+    if (activeDrags > 0) {
       pendingDraw = true;
       if (force) pendingForce = true;
       return;
@@ -185,7 +179,7 @@ const renderFilter = (card: HTMLElement, env: PanelEnv): Cleanup => {
     pendingForce = false;
   };
   const flushDraw = (): void => {
-    if (stopped || dragging || !pendingDraw) return;
+    if (stopped || activeDrags > 0 || !pendingDraw) return;
     const force = pendingForce;
     pendingDraw = false;
     pendingForce = false;
@@ -208,18 +202,23 @@ const renderFilter = (card: HTMLElement, env: PanelEnv): Cleanup => {
     if (next <= OIL_COOL_TARGET) {
       store.setOilTemp(OIL_COOL_TARGET);
       cooling = false;
+      lastSafe = true;
       paintTemp(OIL_COOL_TARGET);
       draw(true);
       return;
     }
     store.setOilTemp(next);
     paintTemp(next);
-    if ((next <= SAFE_FILTER_TEMP) !== lastSafe) draw(true);
+    const safeNow = next <= SAFE_FILTER_TEMP;
+    if (safeNow !== lastSafe) {
+      lastSafe = safeNow;
+      draw(true);
+    }
     if (cooling && !stopped) raf = requestAnimationFrame(coolFrame);
   };
 
   const startCooling = (): void => {
-    if (cooling || stopped || pouring) return;
+    if (cooling || stopped) return;
     const r2 = store.state.room2;
     if (r2.oilFiltered || r2.oilTemp <= SAFE_FILTER_TEMP) return;
     cooling = true;
@@ -228,27 +227,35 @@ const renderFilter = (card: HTMLElement, env: PanelEnv): Cleanup => {
     draw();
   };
 
-  const attemptSafePour = (): void => {
-    if (stopped || pouring) return;
+  const commitPour = (): void => {
+    if (stopped) return;
     suppress = true;
     const res = store.filterOil(false);
     suppress = false;
-    if (stopped) return;
     if (res.ok) {
       stopCooling();
-      pouring = true;
-      draw(true);
-      pourTimer = window.setTimeout(() => {
-        pourTimer = 0;
-        if (stopped) return;
-        pouring = false;
-        draw(true);
-        env.open({ kind: 'process', processId: 'filter' });
-      }, 480);
+      env.open({ kind: 'process', processId: 'filter' });
       return;
     }
+    if (stopped) return;
     if (res.reason === 'hand_full') env.toast(t('reason_hand_full'), 'info');
     draw();
+  };
+
+  const doRush = (): void => {
+    if (stopped) return;
+    store.filterOil(true);
+  };
+
+  const doWater = (): void => {
+    if (stopped) return;
+    const r2 = store.state.room2;
+    // The water prop is only rendered while hot; ignore a drop that lands after cooling crossed safe.
+    if (r2.oilFiltered || r2.oilTemp <= SAFE_FILTER_TEMP) {
+      draw();
+      return;
+    }
+    store.pourWaterOnOilFire();
   };
 
   const unsub = store.subscribe((_state, event) => {
@@ -258,56 +265,94 @@ const renderFilter = (card: HTMLElement, env: PanelEnv): Cleanup => {
   });
 
   const offJug = bindDrag(live, '[data-jug]', {
+    threshold: 6,
     onStart: () => {
-      dragging = true;
+      activeDrags += 1;
+      sceneEl?.classList.add('is-jug-drag');
     },
     onMove: (info) => {
+      if (!info.moved) return;
       info.el.style.transform = `translate(${info.dx}px, ${info.dy}px)`;
-      const over = info.moved ? dropTargetAt(info.event, '[data-drop="funnel"]') : null;
-      funnelEl?.classList.toggle('is-over', over !== null && over === funnelEl);
+      const funnel = targetAt(info, '[data-drop="funnel"]');
+      const pot = targetAt(info, '[data-drop="pot"]');
+      funnelEl?.classList.toggle('is-over', funnel !== null && funnel === funnelEl);
+      potEl?.classList.toggle('is-over', pot !== null && pot === potEl);
+      potEl?.classList.remove('is-water-over');
     },
     onEnd: (info) => {
+      const moved = info.moved && !info.cancelled;
+      const onFunnel = moved && targetAt(info, '[data-drop="funnel"]') !== null;
+      const onPot = moved && targetAt(info, '[data-drop="pot"]') !== null;
+      clearOver();
+      sceneEl?.classList.remove('is-jug-drag');
       info.el.style.transform = '';
-      funnelEl?.classList.remove('is-over');
-      if (info.cancelled || !info.moved) {
-        dragging = false;
-        flushDraw();
-        return;
-      }
-      const onFunnel = dropTargetAt(info.event, '[data-drop="funnel"]') !== null;
-      if (!onFunnel) {
-        dragging = false;
-        flushDraw();
-        return;
-      }
-      // Defer so gestureKit can swallow the trailing click before the DOM re-renders.
-      dropTimer = window.setTimeout(() => {
-        dropTimer = 0;
-        dragging = false;
-        if (stopped) return;
-        attemptSafePour();
-        flushDraw();
-      }, 0);
+      activeDrags -= 1;
+      if (onFunnel) commitPour();
+      else if (onPot) doRush();
+      if (!stopped) flushDraw();
     },
   });
 
-  const offFan = bindSwipe(live, '[data-fan]', () => startCooling(), { minDistance: 20 });
+  const offFan = bindDrag(live, '[data-fan]', {
+    threshold: 6,
+    onStart: () => {
+      activeDrags += 1;
+    },
+    onMove: (info) => {
+      if (!info.moved) return;
+      info.el.classList.add('is-fan-active');
+    },
+    onEnd: (info) => {
+      info.el.classList.remove('is-fan-active');
+      activeDrags -= 1;
+      const swiped = info.moved && !info.cancelled && info.distance >= 20;
+      if (swiped) startCooling();
+      if (!stopped) flushDraw();
+    },
+  });
 
-  onAction(live, (action) => {
+  const offWater = bindDrag(live, '[data-water]', {
+    threshold: 6,
+    onStart: () => {
+      activeDrags += 1;
+      sceneEl?.classList.add('is-water-drag');
+    },
+    onMove: (info) => {
+      if (!info.moved) return;
+      info.el.style.transform = `translate(${info.dx}px, ${info.dy}px)`;
+      const pot = targetAt(info, '[data-drop="pot"]');
+      const over = pot !== null && pot === potEl;
+      potEl?.classList.toggle('is-over', over);
+      potEl?.classList.toggle('is-water-over', over);
+    },
+    onEnd: (info) => {
+      const moved = info.moved && !info.cancelled;
+      const onPot = moved && targetAt(info, '[data-drop="pot"]') !== null;
+      clearOver();
+      sceneEl?.classList.remove('is-water-drag');
+      info.el.style.transform = '';
+      activeDrags -= 1;
+      if (onPot) doWater();
+      if (!stopped) flushDraw();
+    },
+  });
+
+  onAction(live, (action, _el, event) => {
+    if (!isKeyboardClick(event)) return;
     if (action === 'cool') {
       startCooling();
       return;
     }
     if (action === 'slow') {
-      attemptSafePour();
+      commitPour();
       return;
     }
     if (action === 'rush') {
-      store.filterOil(true);
+      doRush();
       return;
     }
-    if (action === 'water') {
-      store.pourWaterOnOilFire();
+    if (action === 'wrong') {
+      doWater();
     }
   });
 
@@ -315,17 +360,14 @@ const renderFilter = (card: HTMLElement, env: PanelEnv): Cleanup => {
   return () => {
     stopped = true;
     stopCooling();
-    if (pourTimer) window.clearTimeout(pourTimer);
-    if (dropTimer) window.clearTimeout(dropTimer);
     offJug();
     offFan();
+    offWater();
     unsub();
   };
 };
 
 // ── Digital scale ────────────────────────────────────────────────────────────
-
-type ScaleAction = 'tareBowl' | 'tarePaper' | 'weighOil' | 'weighNaoh' | 'retryOil';
 
 const renderScale = (card: HTMLElement, env: PanelEnv): Cleanup => {
   const { store } = env;
@@ -340,41 +382,44 @@ const renderScale = (card: HTMLElement, env: PanelEnv): Cleanup => {
   card.append(live);
 
   let stopped = false;
-  let dragging = false;
+  let activeDrags = 0;
   let pendingDraw = false;
   let pendingForce = false;
-  let busy = false;
-  let pourKind: 'oil' | 'naoh' | null = null;
-  let pourTimer = 0;
-
-  let sceneEl: HTMLElement | null = null;
   let panEl: HTMLElement | null = null;
+  let returnEl: HTMLElement | null = null;
 
   const refreshRefs = (): void => {
-    sceneEl = live.querySelector<HTMLElement>('.r2s-scene');
     panEl = live.querySelector<HTMLElement>('[data-drop="pan"]');
+    returnEl = live.querySelector<HTMLElement>('[data-drop="return"]');
   };
 
-  const oilSampleVisual = `
+  const oilVisual = `
     <span class="r2s-jug-visual" aria-hidden="true">
       <span class="r2s-jug-cap"></span>
       <span class="r2s-jug-body"><span class="r2s-jug-fill"></span><span class="r2s-jug-shine"></span></span>
     </span>`;
-  const naohSampleVisual = `
+  const naohVisual = `
     <span class="r2s-naoh-visual" aria-hidden="true">
       <span class="naoh-jar r2s-naoh-jar"><span>NaOH</span></span>
       <span class="r2-spoon"></span>
     </span>`;
 
-  const sampleBtn = (kind: 'oil' | 'naoh', disabled: boolean): string => {
-    const isOil = kind === 'oil';
-    const action = isOil ? 'weighOil' : 'weighNaoh';
-    const labelKey = isOil ? 'scaleAddOil' : 'scaleAddNaoh';
-    return `<button type="button" class="r2s-sample r2s-sample-${kind}" data-sample="${kind}" data-action="${action}" data-focus="${action}" aria-label="${escapeHtml(t(labelKey))}" ${disabled ? 'disabled' : ''}>
-      ${isOil ? oilSampleVisual : naohSampleVisual}
-      <span class="r2s-sample-label">${th(labelKey)}</span>
+  const bowlProp = `<button type="button" class="r2s-prop r2s-prop-bowl" data-drag="bowl" data-action="tareBowl" data-focus="tareBowl" aria-label="${escapeHtml(t('scaleTare'))}">
+      <span class="r2s-bowl-prop-art" aria-hidden="true"></span>
+      <span class="r2s-prop-label">${th('scaleTare')}</span>
     </button>`;
-  };
+  const paperProp = `<button type="button" class="r2s-prop r2s-prop-paper" data-drag="paper" data-action="tarePaper" data-focus="tarePaper" aria-label="${escapeHtml(t('scaleTarePaper'))}">
+      <span class="r2s-paper-prop-art" aria-hidden="true"></span>
+      <span class="r2s-prop-label">${th('scaleTarePaper')}</span>
+    </button>`;
+  const oilProp = (disabled: boolean): string => `<button type="button" class="r2s-prop r2s-prop-oil" data-drag="oil" data-sample="oil" data-action="weighOil" data-focus="weighOil" aria-label="${escapeHtml(t('scaleAddOil'))}" ${disabled ? 'disabled' : ''}>
+      ${oilVisual}
+      <span class="r2s-prop-label">${th('scaleAddOil')}</span>
+    </button>`;
+  const naohProp = (disabled: boolean): string => `<button type="button" class="r2s-prop r2s-prop-naoh" data-drag="naoh" data-sample="naoh" data-action="weighNaoh" data-focus="weighNaoh" aria-label="${escapeHtml(t('scaleAddNaoh'))}" ${disabled ? 'disabled' : ''}>
+      ${naohVisual}
+      <span class="r2s-prop-label">${th('scaleAddNaoh')}</span>
+    </button>`;
 
   const build = (): string => {
     const s = store.state;
@@ -383,17 +428,19 @@ const renderScale = (card: HTMLElement, env: PanelEnv): Cleanup => {
     let reading: number;
     let readingStage: 'scaleStepOil' | 'scaleStepNaoh' = 'scaleStepOil';
     let stageKind: 'oil' | 'naoh' = 'oil';
-    let stageHtml = '';
     let panHtml = '';
-    let tareHtml = '';
-    let sampleHtml = '';
+    let shelfHtml = `<span class="r2s-shelf-empty" aria-hidden="true"></span>`;
+    let stageHtml = '';
+    let hintKey: 'ixScaleHint' | 'ixScaleRetryHint' = 'ixScaleHint';
 
     if (!r2.oilWeighed) {
       reading = r2.tareDone ? 0 : BOWL_MASS_G;
-      stageKind = 'oil';
-      panHtml = `<span class="r2s-bowl" aria-hidden="true"></span>`;
-      tareHtml = `<button type="button" class="r2s-tare" data-action="tareBowl" data-focus="tareBowl" aria-label="${escapeHtml(t(r2.tareDone ? 'scaleTared' : 'scaleTare'))}" ${r2.tareDone ? 'disabled' : ''}>${icon(r2.tareDone ? 'check' : 'scale')}<span>${th('scaleTare')}</span></button>`;
-      sampleHtml = sampleBtn('oil', hand !== 'oilFiltered');
+      if (!r2.tareDone) {
+        shelfHtml = bowlProp;
+      } else {
+        panHtml = `<span class="r2s-bowl" aria-hidden="true"></span>`;
+        shelfHtml = oilProp(hand !== 'oilFiltered');
+      }
       const oilHint =
         hand === 'oilFiltered'
           ? ''
@@ -407,28 +454,31 @@ const renderScale = (card: HTMLElement, env: PanelEnv): Cleanup => {
         </section>`;
     } else if (r2.oilMass !== OIL_MASS_G) {
       reading = r2.oilMass ?? 0;
-      stageKind = 'oil';
-      panHtml = `<span class="r2s-bowl has-oil" aria-hidden="true"></span>`;
-      stageHtml = `
-        <p class="panel-note panel-note-warn">${icon('alert')} ${th('scaleOilWrong', { mass: mass(reading) })}</p>
-        <button type="button" class="btn btn-primary btn-block" data-action="retryOil" data-focus="retryOil">${icon('respawn')}<span>${th('scaleRetryOil')}</span></button>`;
+      panHtml = `<button type="button" class="r2s-bowl r2s-bowl-btn has-oil" data-drag="redo" data-action="retryOil" data-focus="retryOil" aria-label="${escapeHtml(t('scaleRetryOil'))}"></button>`;
+      shelfHtml = `<div class="r2s-return" data-drop="return" aria-hidden="true"><span class="r2s-return-icon">${icon('respawn')}</span><span class="r2s-return-label">${th('scaleRetryOil')}</span></div>`;
+      hintKey = 'ixScaleRetryHint';
+      stageHtml = `<p class="panel-note panel-note-warn">${icon('alert')} ${th('scaleOilWrong', { mass: mass(reading) })}</p>`;
     } else {
       // Correct 300 g oil → move to NaOH stage.
       readingStage = 'scaleStepNaoh';
       stageKind = 'naoh';
       reading = r2.naohWeighed ? (r2.naohMass ?? 0) : r2.naohTared ? 0 : PAPER_MASS_G;
-      panHtml = `<span class="r2s-paper${r2.naohWeighed ? ' has-naoh' : ''}" aria-hidden="true"></span>`;
       let naohBlock = '';
       if (!r2.naohWeighed) {
         const handFull = hand !== null;
-        tareHtml = `<button type="button" class="r2s-tare" data-action="tarePaper" data-focus="tarePaper" aria-label="${escapeHtml(t(r2.naohTared ? 'scaleTared' : 'scaleTarePaper'))}" ${r2.naohTared ? 'disabled' : ''}>${icon(r2.naohTared ? 'check' : 'scale')}<span>${th(r2.naohTared ? 'scaleTare' : 'scaleTarePaper')}</span></button>`;
-        sampleHtml = sampleBtn('naoh', handFull);
+        if (!r2.naohTared) {
+          shelfHtml = paperProp;
+        } else {
+          panHtml = `<span class="r2s-paper" aria-hidden="true"></span>`;
+          shelfHtml = naohProp(handFull);
+        }
         naohBlock = `
           <p class="panel-note panel-note-info">${icon('info')} ${th('scalePaper')}</p>
           ${r2.naohTared ? `<p class="done-chip">${icon('check')} ${th('scaleTared')}</p>` : ''}
           ${!r2.glovesWorn ? `<p class="hint-line hint-warn">${icon('gloves')} ${th('scaleGlovesHint')}</p>` : ''}
           ${handFull ? `<p class="hint-line">${icon('alert')} ${th('reason_hand_full')}</p>` : ''}`;
       } else {
+        panHtml = `<span class="r2s-paper has-naoh" aria-hidden="true"></span>`;
         naohBlock = `
           ${r2.paperTareSkipped ? `<p class="panel-note panel-note-warn">${icon('alert')} ${th('scaleNaohWrong', { mass: mass(reading) })}</p>` : ''}
           <p class="done-chip">${icon('check')} ${th('scaleNaohDone', { mass: mass(reading) })}</p>
@@ -443,17 +493,14 @@ const renderScale = (card: HTMLElement, env: PanelEnv): Cleanup => {
         </section>`;
     }
 
-    const pourClass = `${pourKind ? ` is-pouring is-pouring-${pourKind}` : ''}${busy ? ' is-busy' : ''}`;
     return `
-      <div class="r2s-scene${pourClass}" data-stage="${stageKind}" data-el="scaleScene">
+      <div class="r2s-scene" data-stage="${stageKind}">
         <div class="r2s-bench">
-          <div class="r2s-shelf">
-            ${sampleHtml || `<span class="r2s-shelf-empty" aria-hidden="true"></span>`}
-          </div>
+          <div class="r2s-shelf">${shelfHtml}</div>
           <div class="r2s-scale">
             <div class="r2s-pan" data-drop="pan">
               <span class="r2s-pour" aria-hidden="true"><i></i><i></i><i></i></span>
-              <span class="r2s-pan-plate" aria-hidden="true">${panHtml}</span>
+              <span class="r2s-pan-plate">${panHtml}</span>
             </div>
             <div class="r2s-body">
               <div class="scale-display r2s-lcd" role="status" aria-live="polite">
@@ -461,12 +508,12 @@ const renderScale = (card: HTMLElement, env: PanelEnv): Cleanup => {
                 <p class="scale-number">${escapeHtml(mass(reading, 1))}</p>
                 <p class="scale-stage">${th(readingStage)}</p>
               </div>
-              <div class="r2s-body-foot">${tareHtml || `<span class="r2s-brand" aria-hidden="true">${icon('scale')}</span>`}</div>
+              <div class="r2s-body-foot"><span class="r2s-brand" aria-hidden="true">${icon('scale')}</span></div>
             </div>
           </div>
         </div>
       </div>
-      <p class="hint-line r2s-hint">${icon('touch')} ${th('ixScaleHint')}</p>
+      <p class="hint-line r2s-hint">${icon('touch')} ${th(hintKey)}</p>
       ${stageHtml}
       ${formulaChip(icon('sparkles') + escapeHtml(t('scaleFormula')))}
       ${panelFooter()}`;
@@ -475,7 +522,7 @@ const renderScale = (card: HTMLElement, env: PanelEnv): Cleanup => {
   const renderer = createLiveRenderer(live, build);
   const draw = (force = false): void => {
     if (stopped) return;
-    if (dragging || busy) {
+    if (activeDrags > 0) {
       pendingDraw = true;
       if (force) pendingForce = true;
       return;
@@ -486,114 +533,106 @@ const renderScale = (card: HTMLElement, env: PanelEnv): Cleanup => {
     pendingForce = false;
   };
   const flushDraw = (): void => {
-    if (stopped || dragging || busy || !pendingDraw) return;
+    if (stopped || activeDrags > 0 || !pendingDraw) return;
     const force = pendingForce;
     pendingDraw = false;
     pendingForce = false;
     draw(force);
   };
 
-  const perform = (action: ScaleAction): void => {
-    let res: { ok: boolean; reason?: string } | null = null;
-    switch (action) {
-      case 'tareBowl':
-        res = store.tareBowl();
-        break;
-      case 'weighOil':
-        res = store.weighOil();
-        if (res.ok) {
-          env.open({ kind: 'process', processId: 'weigh-oil' });
-          return;
-        }
-        break;
-      case 'tarePaper':
-        res = store.tarePaper();
-        break;
-      case 'weighNaoh':
-        res = store.weighNaoh();
-        if (res.ok) {
-          env.open({ kind: 'process', processId: 'weigh-naoh' });
-          return;
-        }
-        break;
-      case 'retryOil':
-        res = store.resetOilWeighing();
-        break;
+  type ScaleRes = { ok: boolean; reason?: string };
+  const afterAction = (res: ScaleRes, popup?: 'weigh-oil' | 'weigh-naoh'): void => {
+    if (res.ok && popup) {
+      env.open({ kind: 'process', processId: popup });
+      return;
     }
-    if (res && !res.ok && res.reason && res.reason !== 'blocked') {
-      env.toast(reasonText(res.reason), 'info');
-    }
-    draw();
+    if (!res.ok && res.reason && res.reason !== 'blocked') env.toast(reasonText(res.reason), 'info');
+    if (!stopped) draw();
   };
 
-  const finishPour = (): void => {
-    pourTimer = 0;
+  const runTareBowl = (): void => {
     if (stopped) return;
-    const kind = pourKind;
-    busy = false;
-    pourKind = null;
-    sceneEl?.classList.remove('is-pouring', 'is-pouring-oil', 'is-pouring-naoh', 'is-busy');
-    if (kind === 'oil') perform('weighOil');
-    else if (kind === 'naoh') perform('weighNaoh');
-    flushDraw();
+    afterAction(store.tareBowl());
   };
-
-  const startPour = (kind: 'oil' | 'naoh'): void => {
-    if (stopped || busy) return;
-    const r2 = store.state.room2;
-    if (kind === 'oil' && r2.oilWeighed) return;
-    if (kind === 'naoh' && r2.naohWeighed) return;
-    busy = true;
-    pourKind = kind;
-    sceneEl?.classList.add('is-pouring', `is-pouring-${kind}`, 'is-busy');
-    pourTimer = window.setTimeout(finishPour, 420);
+  const runTarePaper = (): void => {
+    if (stopped) return;
+    afterAction(store.tarePaper());
+  };
+  const runWeighOil = (): void => {
+    if (stopped) return;
+    afterAction(store.weighOil(), 'weigh-oil');
+  };
+  const runWeighNaoh = (): void => {
+    if (stopped) return;
+    afterAction(store.weighNaoh(), 'weigh-naoh');
+  };
+  const runRetryOil = (): void => {
+    if (stopped) return;
+    afterAction(store.resetOilWeighing());
   };
 
   const unsub = store.subscribe((_state, event) => {
     if (event.type === 'change' || event.type === 'tick') draw();
   });
 
-  const offSample = bindDrag(live, '[data-sample]', {
+  const clearPanOver = (): void => {
+    panEl?.classList.remove('is-over', 'is-pour-oil', 'is-pour-naoh');
+    returnEl?.classList.remove('is-over');
+  };
+
+  const offDrag = bindDrag(live, '[data-drag]', {
+    threshold: 6,
     onStart: () => {
-      dragging = true;
+      activeDrags += 1;
     },
     onMove: (info) => {
+      if (!info.moved) return;
+      const kind = info.el.dataset.drag;
       info.el.style.transform = `translate(${info.dx}px, ${info.dy}px)`;
-      const over = info.moved ? dropTargetAt(info.event, '[data-drop="pan"]') : null;
-      panEl?.classList.toggle('is-over', over !== null && over === panEl);
+      const overPan = panEl !== null && targetAt(info, '[data-drop="pan"]') === panEl;
+      if (kind === 'redo') {
+        panEl?.classList.remove('is-over', 'is-pour-oil', 'is-pour-naoh');
+        returnEl?.classList.toggle('is-over', !overPan);
+        return;
+      }
+      panEl?.classList.toggle('is-over', overPan && panEl !== null);
+      panEl?.classList.toggle('is-pour-oil', overPan && kind === 'oil');
+      panEl?.classList.toggle('is-pour-naoh', overPan && kind === 'naoh');
     },
     onEnd: (info) => {
-      info.el.style.transform = '';
-      panEl?.classList.remove('is-over');
-      const kind = info.el.getAttribute('data-sample') === 'naoh' ? 'naoh' : 'oil';
+      const kind = info.el.dataset.drag;
       const moved = info.moved && !info.cancelled;
-      const overPan = moved && dropTargetAt(info.event, '[data-drop="pan"]') !== null;
-      dragging = false;
-      if (overPan) startPour(kind);
-      flushDraw();
+      const overPan = moved && panEl !== null && targetAt(info, '[data-drop="pan"]') === panEl;
+      clearPanOver();
+      info.el.style.transform = '';
+      activeDrags -= 1;
+      if (moved) {
+        if (kind === 'redo') {
+          if (!overPan) runRetryOil();
+        } else if (overPan) {
+          if (kind === 'bowl') runTareBowl();
+          else if (kind === 'paper') runTarePaper();
+          else if (kind === 'oil') runWeighOil();
+          else if (kind === 'naoh') runWeighNaoh();
+        }
+      }
+      if (!stopped) flushDraw();
     },
   });
 
-  onAction(live, (action) => {
-    if (busy) return;
-    if (action === 'weighOil') {
-      startPour('oil');
-      return;
-    }
-    if (action === 'weighNaoh') {
-      startPour('naoh');
-      return;
-    }
-    if (action === 'tareBowl' || action === 'tarePaper' || action === 'retryOil') {
-      perform(action);
-    }
+  onAction(live, (action, _el, event) => {
+    if (!isKeyboardClick(event)) return;
+    if (action === 'tareBowl') runTareBowl();
+    else if (action === 'tarePaper') runTarePaper();
+    else if (action === 'weighOil') runWeighOil();
+    else if (action === 'weighNaoh') runWeighNaoh();
+    else if (action === 'retryOil') runRetryOil();
   });
 
   draw();
   return () => {
     stopped = true;
-    if (pourTimer) window.clearTimeout(pourTimer);
-    offSample();
+    offDrag();
     unsub();
   };
 };
@@ -617,17 +656,17 @@ const renderLye = (card: HTMLElement, env: PanelEnv): Cleanup => {
   let parts = 0;
   let stirred = true;
   let stopped = false;
-  let dragging = false;
+  let activeDrags = 0;
   let pendingDraw = false;
   let pendingForce = false;
-  let dropTimer = 0;
-  let stirTimer = 0;
-  let stirAnim = false;
-
   let beakerEl: HTMLElement | null = null;
+  let jarEl: HTMLElement | null = null;
+  let handZoneEl: HTMLElement | null = null;
 
   const refreshRefs = (): void => {
     beakerEl = live.querySelector<HTMLElement>('[data-drop="beaker"]');
+    jarEl = live.querySelector<HTMLElement>('[data-drop="jar"]');
+    handZoneEl = live.querySelector<HTMLElement>('[data-drop="hand"]');
   };
 
   const build = (): string => {
@@ -648,14 +687,18 @@ const renderLye = (card: HTMLElement, env: PanelEnv): Cleanup => {
     if (s.hand !== 'naohPortion') {
       const free = s.hand === null;
       return `
-        ${emptyState('beaker', th('lyeBring'))}
         ${
           free
-            ? `<div class="r2l-pick">
-                 <button type="button" class="r2l-pick-btn" data-action="pickup" data-focus="pickup" aria-label="${escapeHtml(t('lyePickBack'))}">
-                   <span class="r2l-pick-jar" aria-hidden="true"><span class="naoh-jar"><span>NaOH</span></span></span>
+            ? `<p class="hint-line r2l-hint">${icon('touch')} ${th('ixLyePickHint')}</p>
+               <div class="r2l-pick">
+                 <button type="button" class="r2l-pick-jar" data-drag="pickJar" data-action="pickup" data-focus="pickup" aria-label="${escapeHtml(t('lyePickBack'))}">
+                   <span class="r2l-pick-jar-art" aria-hidden="true"><span class="naoh-jar"><span>NaOH</span></span></span>
                    <span class="r2l-pick-label">${icon('beaker')} ${th('lyePickBack')}</span>
                  </button>
+                 <div class="r2l-hand-zone" data-drop="hand">
+                   <span class="r2l-hand-zone-icon" aria-hidden="true">${icon('touch')}</span>
+                   <span class="r2l-hand-zone-text">${th('lyePickBack')}</span>
+                 </div>
                </div>`
             : `<p class="hint-line">${icon('alert')} ${th('reason_hand_full')}</p>`
         }
@@ -670,14 +713,14 @@ const renderLye = (card: HTMLElement, env: PanelEnv): Cleanup => {
       parts > 0 && !stirred
         ? note(icon('drop') + ' ' + th('lyePartAdded', { n: parts }), 'info')
         : '';
-    const addDisabled = !stirred || parts >= 3;
-    const stirDisabled = stirred || parts === 0;
+    const canAdd = stirred && parts < 3;
+    const canStir = !stirred && parts > 0;
     const addLabel = t('lyeAddStep', { n: Math.min(3, parts + 1) });
     const granules = Array.from(
       { length: 9 },
       (_, i) => `<span class="r2l-granule${i < parts * 3 ? ' is-in' : ''}"></span>`,
     ).join('');
-    const sceneClass = `r2l-scene${stirAnim ? ' is-stirring' : ''}${parts > 0 && !stirred ? ' is-unstirred' : ''}${stirred ? ' is-stirred' : ''}`;
+    const sceneClass = `r2l-scene${parts > 0 && !stirred ? ' is-unstirred' : ''}${stirred ? ' is-stirred' : ''}`;
 
     return `
       ${
@@ -686,7 +729,7 @@ const renderLye = (card: HTMLElement, env: PanelEnv): Cleanup => {
           : note(icon('gloves') + ' ' + th('lyeGlovesOff'), 'warn')
       }
       <div class="${sceneClass}" data-parts="${parts}">
-        <button type="button" class="r2l-beaker" data-beaker data-drop="beaker" data-action="stir" data-focus="stir" aria-label="${escapeHtml(t('lyeStir'))}" ${stirDisabled ? 'disabled' : ''}>
+        <button type="button" class="r2l-beaker${canStir ? '' : ' is-locked'}" data-beaker data-drop="beaker" data-action="stir" data-focus="stir" aria-label="${escapeHtml(t('lyeStir'))}">
           <span class="lab-beaker lab-beaker-sm r2l-glass" aria-hidden="true">
             <span class="lab-beaker-liquid r2l-liquid"></span>
             <span class="r2l-granules">${granules}</span>
@@ -697,7 +740,7 @@ const renderLye = (card: HTMLElement, env: PanelEnv): Cleanup => {
           <span class="r2l-action-cap">${icon('sparkles')} ${th('lyeStir')}</span>
         </button>
         <span class="r2l-plus" aria-hidden="true">+</span>
-        <button type="button" class="r2l-jar" data-jar data-sample="naoh" data-action="add" data-focus="add" aria-label="${escapeHtml(addLabel)}" ${addDisabled ? 'disabled' : ''}>
+        <button type="button" class="r2l-jar${canAdd ? '' : ' is-locked'}" data-jar data-drop="jar" data-drag="add" data-action="add" data-focus="add" aria-label="${escapeHtml(addLabel)}">
           <span class="r2l-jar-visual" aria-hidden="true">
             <span class="naoh-jar"><span>NaOH</span></span>
             <span class="r2-spoon"></span>
@@ -714,16 +757,18 @@ const renderLye = (card: HTMLElement, env: PanelEnv): Cleanup => {
       ${statusNote || note(icon('info') + ' ' + th('lyeNote'), 'plain')}
       <div class="risk-box">
         <p class="risk-title">${icon('alert')} ${th('riskyChoices')}</p>
-        <button type="button" class="btn btn-danger-ghost btn-block" data-action="wrong" data-focus="wrong">${icon('alert')}<span>${th('lyeWrong')}</span></button>
+        <button type="button" class="r2l-water" data-drag="water" data-action="wrong" data-focus="wrong" aria-label="${escapeHtml(t('lyeWrong'))}">
+          <span class="r2l-water-visual" aria-hidden="true"><span class="r2l-water-glass"><span class="r2l-water-liquid"></span></span></span>
+          <span class="r2l-water-label">${icon('alert')} ${th('lyeWrong')}</span>
+        </button>
       </div>
-      ${note(icon('info') + ' ' + th('lyeNote'), 'plain')}
       ${panelFooter()}`;
   };
 
   const renderer = createLiveRenderer(live, build);
   const draw = (force = false): void => {
     if (stopped) return;
-    if (dragging) {
+    if (activeDrags > 0) {
       pendingDraw = true;
       if (force) pendingForce = true;
       return;
@@ -734,7 +779,7 @@ const renderLye = (card: HTMLElement, env: PanelEnv): Cleanup => {
     pendingForce = false;
   };
   const flushDraw = (): void => {
-    if (stopped || dragging || !pendingDraw) return;
+    if (stopped || activeDrags > 0 || !pendingDraw) return;
     const force = pendingForce;
     pendingDraw = false;
     pendingForce = false;
@@ -742,22 +787,14 @@ const renderLye = (card: HTMLElement, env: PanelEnv): Cleanup => {
   };
 
   const doAdd = (): void => {
-    if (stopped) return;
-    if (parts < 3 && stirred) {
-      parts += 1;
-      stirred = false;
-      stirAnim = false;
-      if (stirTimer) {
-        window.clearTimeout(stirTimer);
-        stirTimer = 0;
-      }
-      draw();
-    }
+    if (stopped || parts >= 3 || !stirred) return;
+    parts += 1;
+    stirred = false;
+    draw();
   };
 
   const doStir = (): void => {
-    if (stopped) return;
-    if (parts === 0 || stirred) return;
+    if (stopped || parts === 0 || stirred) return;
     if (parts >= 3) {
       const res = store.dissolveNaoh('safe');
       if (res.ok) {
@@ -769,57 +806,111 @@ const renderLye = (card: HTMLElement, env: PanelEnv): Cleanup => {
       return;
     }
     stirred = true;
-    stirAnim = true;
     draw();
-    if (stirTimer) window.clearTimeout(stirTimer);
-    stirTimer = window.setTimeout(() => {
-      stirTimer = 0;
-      stirAnim = false;
-      if (!stopped) live.querySelector('.r2l-scene')?.classList.remove('is-stirring');
-    }, 380);
+  };
+
+  const doWrong = (): void => {
+    if (stopped) return;
+    store.dissolveNaoh('wrong');
   };
 
   const unsub = store.subscribe((_state, event) => {
     if (event.type === 'change' || event.type === 'tick') draw();
   });
 
-  const offJar = bindDrag(live, '[data-jar]', {
+  const offPick = bindDrag(live, '[data-drag="pickJar"]', {
     onStart: () => {
-      dragging = true;
+      activeDrags += 1;
+      handZoneEl?.classList.remove('is-over');
     },
     onMove: (info) => {
+      if (!info.moved) return;
       info.el.style.transform = `translate(${info.dx}px, ${info.dy}px)`;
-      const over = info.moved ? dropTargetAt(info.event, '[data-drop="beaker"]') : null;
-      beakerEl?.classList.toggle('is-over', over !== null && over === beakerEl);
+      const over = handZoneEl !== null && targetAt(info, '[data-drop="hand"]') === handZoneEl;
+      handZoneEl?.classList.toggle('is-over', over);
     },
     onEnd: (info) => {
+      const moved = info.moved && !info.cancelled;
+      const over = moved && targetAt(info, '[data-drop="hand"]') !== null;
+      handZoneEl?.classList.remove('is-over');
       info.el.style.transform = '';
-      beakerEl?.classList.remove('is-over');
-      if (info.cancelled || !info.moved) {
-        dragging = false;
-        flushDraw();
-        return;
+      activeDrags -= 1;
+      if (over) {
+        const res = store.pickUp('naohPortion');
+        if (!res.ok && res.reason) env.toast(reasonText(res.reason), 'info');
+        draw();
       }
-      const overBeaker = dropTargetAt(info.event, '[data-drop="beaker"]') !== null;
-      if (!overBeaker) {
-        dragging = false;
-        flushDraw();
-        return;
-      }
-      // Defer so gestureKit can swallow the trailing click before the DOM re-renders.
-      dropTimer = window.setTimeout(() => {
-        dropTimer = 0;
-        dragging = false;
-        if (stopped) return;
-        doAdd();
-        flushDraw();
-      }, 0);
+      if (!stopped) flushDraw();
     },
   });
 
-  const offBeaker = bindSwipe(live, '[data-beaker]', () => doStir(), { minDistance: 16 });
+  const offJar = bindDrag(live, '[data-drag="add"]', {
+    onStart: () => {
+      activeDrags += 1;
+      beakerEl?.classList.remove('is-over');
+    },
+    onMove: (info) => {
+      if (!info.moved) return;
+      info.el.style.transform = `translate(${info.dx}px, ${info.dy}px)`;
+      const over = beakerEl !== null && targetAt(info, '[data-drop="beaker"]') === beakerEl;
+      beakerEl?.classList.toggle('is-over', over);
+    },
+    onEnd: (info) => {
+      const moved = info.moved && !info.cancelled;
+      const over = moved && targetAt(info, '[data-drop="beaker"]') !== null;
+      beakerEl?.classList.remove('is-over');
+      info.el.style.transform = '';
+      activeDrags -= 1;
+      if (over) doAdd();
+      if (!stopped) flushDraw();
+    },
+  });
 
-  onAction(live, (action) => {
+  const offBeaker = bindDrag(live, '[data-beaker]', {
+    threshold: 4,
+    onStart: () => {
+      activeDrags += 1;
+    },
+    onMove: (info) => {
+      if (!info.moved) return;
+      const scene = info.el.closest('.r2l-scene');
+      scene?.classList.add('is-stirring');
+      scene?.classList.toggle('is-stirring-back', info.dx < 0);
+    },
+    onEnd: (info) => {
+      const swiped = info.moved && !info.cancelled && info.distance >= 16;
+      const scene = info.el.closest('.r2l-scene');
+      scene?.classList.remove('is-stirring', 'is-stirring-back');
+      activeDrags -= 1;
+      if (swiped) doStir();
+      if (!stopped) flushDraw();
+    },
+  });
+
+  const offWater = bindDrag(live, '[data-drag="water"]', {
+    onStart: () => {
+      activeDrags += 1;
+      jarEl?.classList.remove('is-water-over');
+    },
+    onMove: (info) => {
+      if (!info.moved) return;
+      info.el.style.transform = `translate(${info.dx}px, ${info.dy}px)`;
+      const over = jarEl !== null && targetAt(info, '[data-drop="jar"]') === jarEl;
+      jarEl?.classList.toggle('is-water-over', over);
+    },
+    onEnd: (info) => {
+      const moved = info.moved && !info.cancelled;
+      const over = moved && targetAt(info, '[data-drop="jar"]') !== null;
+      jarEl?.classList.remove('is-water-over');
+      info.el.style.transform = '';
+      activeDrags -= 1;
+      if (over) doWrong();
+      if (!stopped) flushDraw();
+    },
+  });
+
+  onAction(live, (action, _el, event) => {
+    if (!isKeyboardClick(event)) return;
     if (action === 'add') {
       doAdd();
       return;
@@ -835,20 +926,22 @@ const renderLye = (card: HTMLElement, env: PanelEnv): Cleanup => {
       return;
     }
     if (action === 'wrong') {
-      store.dissolveNaoh('wrong');
+      doWrong();
     }
   });
 
   draw();
   return () => {
     stopped = true;
-    if (dropTimer) window.clearTimeout(dropTimer);
-    if (stirTimer) window.clearTimeout(stirTimer);
+    offPick();
     offJar();
     offBeaker();
+    offWater();
     unsub();
   };
 };
+
+// ── Exports ──────────────────────────────────────────────────────────────────
 
 export const room2PanelRenderers: Record<string, (card: HTMLElement, env: PanelEnv) => Cleanup> = {
   filter: renderFilter,

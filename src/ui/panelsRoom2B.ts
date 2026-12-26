@@ -1,7 +1,8 @@
 import { PANEL_MAX_LOAD, createSoapSim, panelLoad, stepSoap, type SoapSim } from '../game/chem';
 import type { UiKey } from '../game/i18n';
-import { bindDrag, dropTargetAt } from './gestureKit';
+import { bindDrag, isKeyboardClick, targetAt } from './gestureKit';
 import {
+  activeFocusKey,
   chip,
   createLiveRenderer,
   emptyState,
@@ -13,6 +14,7 @@ import {
   onAction,
   panelFooter,
   pct,
+  restoreFocusKey,
   t,
   th,
 } from './panelKit';
@@ -36,12 +38,14 @@ const renderHotplate = (card: HTMLElement, env: PanelEnv): Cleanup => {
   card.append(body);
 
   let sim: SoapSim | null = null;
-  let stirring = false; // persistent toggle (button / keyboard / tap)
-  let gestureStir = false; // true while a pointer gesture is active inside the pot
+  let gestureStir = false; // true while the pointer is scrubbing inside the pot
+  let keyStir = false; // true while Space/Enter is held on the focused pot
   let raf = 0;
   let lastTs = 0;
   let stopped = false;
   let cooking = false;
+  let addedOil = false; // per-visit: ingredient already dropped into the pot
+  let addedLye = false;
 
   let tempEl: HTMLElement | null = null;
   let markerEl: HTMLElement | null = null;
@@ -50,20 +54,18 @@ const renderHotplate = (card: HTMLElement, env: PanelEnv): Cleanup => {
   let barEl: HTMLElement | null = null;
   let fillEl: HTMLElement | null = null;
   let progEl: HTMLElement | null = null;
-  let stirBtn: HTMLButtonElement | null = null;
   let stageEl: HTMLElement | null = null;
   let potEl: HTMLElement | null = null;
 
   let lastZone = '';
   let lastTempText = '';
   let lastPct = -1;
-  let lastStir: boolean | null = null;
   let lastProgText = '';
   let lastHeat = -1;
   let lastPotZone = '';
   let lastPotStir: boolean | null = null;
 
-  const activeStir = (): boolean => stirring || gestureStir;
+  const activeStir = (): boolean => gestureStir || keyStir;
 
   const stopLoop = (): void => {
     if (raf) cancelAnimationFrame(raf);
@@ -74,16 +76,16 @@ const renderHotplate = (card: HTMLElement, env: PanelEnv): Cleanup => {
     stopLoop();
     cooking = false;
     sim = null;
-    stirring = false;
     gestureStir = false;
+    keyStir = false;
+    addedOil = false;
+    addedLye = false;
     tempEl = markerEl = chipEl = zoneNoteEl = fillEl = barEl = progEl = null;
-    stirBtn = null;
     stageEl = null;
     potEl = null;
     lastZone = '';
     lastTempText = '';
     lastPct = -1;
-    lastStir = null;
     lastProgText = '';
     lastHeat = -1;
     lastPotZone = '';
@@ -142,6 +144,7 @@ const renderHotplate = (card: HTMLElement, env: PanelEnv): Cleanup => {
     if (p !== lastPct || force) {
       lastPct = p;
       if (fillEl) fillEl.style.width = `${p}%`;
+      if (stageEl) stageEl.style.setProperty('--hp-progress', sim.progress.toFixed(3));
       if (barEl) {
         barEl.setAttribute('aria-valuenow', String(p));
         barEl.setAttribute('aria-label', t('hotplateProgress', { pct: p }));
@@ -151,14 +154,6 @@ const renderHotplate = (card: HTMLElement, env: PanelEnv): Cleanup => {
         lastProgText = progText;
         progEl.innerHTML = progText;
       }
-    }
-    if (stirBtn && (force || st !== lastStir)) {
-      lastStir = st;
-      stirBtn.setAttribute('aria-pressed', String(st));
-      stirBtn.classList.toggle('btn-primary', st);
-      stirBtn.classList.toggle('btn-secondary', !st);
-      stirBtn.classList.toggle('is-active', st);
-      stirBtn.innerHTML = `${icon(st ? 'flame' : 'sparkles')}<span>${th(st ? 'hotplateStirring' : 'hotplateStir')}</span>`;
     }
   };
 
@@ -202,12 +197,11 @@ const renderHotplate = (card: HTMLElement, env: PanelEnv): Cleanup => {
     cooking = true;
     body.dataset.html = '';
     sim = createSoapSim(store.state.room2.soapTemp);
-    stirring = false;
     gestureStir = false;
+    keyStir = false;
     body.innerHTML = `
       <div class="hp-stage" data-el="stage" data-zone="idle">
-        <div class="hp-steam" aria-hidden="true"><i></i><i></i><i></i></div>
-        <button type="button" class="hp-pot" data-el="pot" data-action="stir" aria-label="${escapeHtml(t('hotplateStir'))}">
+        <button type="button" class="hp-pot" data-el="pot" aria-label="${escapeHtml(t('hotplateStir'))}">
           <span class="hp-pot-liquid" aria-hidden="true"></span>
           <span class="hp-pot-bubbles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
         </button>
@@ -233,7 +227,6 @@ const renderHotplate = (card: HTMLElement, env: PanelEnv): Cleanup => {
         <label class="range-label" for="soap-heat">${th('hotplateHeat')}</label>
         <input id="soap-heat" class="range hp-heat" type="range" min="20" max="90" step="1" value="${Math.round(store.state.room2.soapTemp)}" />
         <div class="range-ends" aria-hidden="true"><span>20 °C</span><span>90 °C</span></div>
-        <button type="button" class="btn btn-secondary btn-stir" data-el="stir" data-action="stir" aria-pressed="false"></button>
       </div>
       ${note(icon('info') + ' ' + th('hotplateNote'), 'plain')}
       ${panelFooter()}`;
@@ -244,7 +237,6 @@ const renderHotplate = (card: HTMLElement, env: PanelEnv): Cleanup => {
     barEl = body.querySelector<HTMLElement>('[data-el="bar"]');
     fillEl = body.querySelector<HTMLElement>('[data-el="fill"]');
     progEl = body.querySelector<HTMLElement>('[data-el="prog"]');
-    stirBtn = body.querySelector<HTMLButtonElement>('[data-el="stir"]');
     stageEl = body.querySelector<HTMLElement>('[data-el="stage"]');
     potEl = body.querySelector<HTMLElement>('[data-el="pot"]');
     lastHeat = -1;
@@ -274,7 +266,17 @@ const renderHotplate = (card: HTMLElement, env: PanelEnv): Cleanup => {
             <p>${th('hotplateFailBody')}</p>
           </div>
         </div>
-        <button type="button" class="btn btn-primary btn-block" data-action="retrySoap" data-focus="retrySoap">${icon('respawn')}<span>${th('hotplateRetry')}</span></button>
+        <div class="hp-retry">
+          <button type="button" class="hp-failed-batch" data-drag="failed" data-action="retrySoap" data-focus="retrySoap" aria-label="${escapeHtml(t('hotplateRetry'))}">
+            <span class="hp-failed-pot-visual" aria-hidden="true"><span class="hp-failed-liquid"></span></span>
+            <span class="hp-failed-tag" aria-hidden="true">${th('hotplateFailTitle')}</span>
+          </button>
+          <div class="hp-bin" data-drop="bin" aria-hidden="true">
+            <span class="hp-bin-icon">${icon('respawn')}</span>
+            <span class="hp-bin-label">${th('hotplateRetry')}</span>
+          </div>
+        </div>
+        <p class="hint-line">${icon('info')} ${th('ixHotplateRetryHint')}</p>
         ${note(icon('info') + ' ' + th('hotplateNote'), 'plain')}
         ${panelFooter()}`;
     }
@@ -300,22 +302,51 @@ const renderHotplate = (card: HTMLElement, env: PanelEnv): Cleanup => {
     return `
       <div class="hp-mix">
         <div class="hp-mix-items">
-          <span class="hp-ingredient hp-ing-oil" data-drag="oil" aria-hidden="true"><span class="hp-ing-drop"></span>${th('hotplatePremixOil')}</span>
-          <span class="hp-ingredient hp-ing-lye" data-drag="lye" aria-hidden="true"><span class="hp-ing-drop hp-ing-drop-lye"></span>${th('hotplatePremixLye')}</span>
+          <button type="button" class="hp-ingredient hp-ing-oil${addedOil ? ' is-added' : ''}" data-drag="oil" data-action="addOil" data-focus="oil" aria-label="${escapeHtml(t('hotplatePremixOil'))}" ${addedOil ? 'disabled' : ''}>
+            <span class="hp-ing-drop" aria-hidden="true"></span>
+            <span aria-hidden="true">${th('hotplatePremixOil')}</span>
+            ${addedOil ? `<span class="hp-ing-check" aria-hidden="true">${icon('check')}</span>` : ''}
+          </button>
+          <button type="button" class="hp-ingredient hp-ing-lye${addedLye ? ' is-added' : ''}" data-drag="lye" data-action="addLye" data-focus="lye" aria-label="${escapeHtml(t('hotplatePremixLye'))}" ${addedLye ? 'disabled' : ''}>
+            <span class="hp-ing-drop hp-ing-drop-lye" aria-hidden="true"></span>
+            <span aria-hidden="true">${th('hotplatePremixLye')}</span>
+            ${addedLye ? `<span class="hp-ing-check" aria-hidden="true">${icon('check')}</span>` : ''}
+          </button>
         </div>
-        <button type="button" class="hp-mix-pot" data-drop="pot" data-action="mix" data-focus="mix" aria-label="${escapeHtml(t('hotplateMix'))}">
-          <span class="hp-mix-pot-body" aria-hidden="true"><span class="hp-mix-liquid"></span></span>
-          <span class="hp-mix-label">${icon('flame')}<span>${th('hotplateMix')}</span></span>
-        </button>
+        <div class="hp-mix-pot" data-drop="pot" aria-hidden="true">
+          <span class="hp-mix-pot-body">
+            <span class="hp-mix-liquid${addedOil ? ' has-oil' : ''}${addedLye ? ' has-lye' : ''}"></span>
+          </span>
+        </div>
       </div>
+      <p class="hint-line">${icon('info')} ${th('ixHotplateHint')}</p>
       ${note(icon('info') + ' ' + th('hotplateNote'), 'plain')}
       ${panelFooter()}`;
   };
 
-  const doMix = (): void => {
-    const res = store.mixForSoap();
-    if (!res.ok && res.reason === 'blocked') env.toast(t('reason_blocked'), 'info');
+  const addIngredient = (kind: 'oil' | 'lye'): void => {
+    if (kind === 'oil') {
+      if (addedOil) return;
+      addedOil = true;
+    } else {
+      if (addedLye) return;
+      addedLye = true;
+    }
+    if (addedOil && addedLye) {
+      const res = store.mixForSoap();
+      if (!res.ok && res.reason === 'blocked') env.toast(t('reason_blocked'), 'info');
+    }
     renderAll();
+  };
+
+  const doRetry = (): void => {
+    const res = store.retrySoapBatch();
+    if (res.ok) {
+      env.toast(t('toastSoapRetry'), 'info');
+      env.close();
+    } else {
+      renderAll();
+    }
   };
 
   const shouldCook = (): boolean => {
@@ -332,6 +363,11 @@ const renderHotplate = (card: HTMLElement, env: PanelEnv): Cleanup => {
 
   function renderAll(): void {
     if (stopped) return;
+    const r2 = store.state.room2;
+    if (!r2.oilWeighed || !r2.naohDissolved) {
+      addedOil = false;
+      addedLye = false;
+    }
     if (shouldCook()) {
       if (!cooking) buildCooking();
       return;
@@ -339,8 +375,10 @@ const renderHotplate = (card: HTMLElement, env: PanelEnv): Cleanup => {
     if (cooking) teardownCooking();
     const html = staticHtml();
     if (body.dataset.html === html) return;
+    const focus = activeFocusKey(body);
     body.dataset.html = html;
     body.innerHTML = html;
+    restoreFocusKey(body, focus);
   }
 
   const unsub = store.subscribe((_state, event) => {
@@ -353,36 +391,54 @@ const renderHotplate = (card: HTMLElement, env: PanelEnv): Cleanup => {
       store.setSoapTemp(Number(target.value));
     }
   };
+  const onKeyDown = (event: KeyboardEvent): void => {
+    if (event.key !== ' ' && event.key !== 'Enter') return;
+    const target = event.target;
+    if (!(target instanceof Element) || !target.closest('[data-el="pot"]')) return;
+    if (!cooking || !sim) return;
+    event.preventDefault();
+    if (keyStir) return;
+    keyStir = true;
+    paint(true);
+  };
+  const onKeyUp = (event: KeyboardEvent): void => {
+    if (event.key !== ' ' && event.key !== 'Enter') return;
+    const target = event.target;
+    if (!(target instanceof Element) || !target.closest('[data-el="pot"]')) return;
+    if (!keyStir) return;
+    event.preventDefault();
+    keyStir = false;
+    paint(true);
+  };
+  const onFocusOut = (): void => {
+    if (!keyStir) return;
+    keyStir = false;
+    paint(true);
+  };
   body.addEventListener('input', onHeatInput);
+  body.addEventListener('keydown', onKeyDown);
+  body.addEventListener('keyup', onKeyUp);
+  body.addEventListener('focusout', onFocusOut);
 
-  onAction(body, (action) => {
-    if (action === 'stir') {
-      if (!cooking || !sim) return;
-      stirring = !stirring;
-      paint(true);
+  onAction(body, (action, _el, event) => {
+    if (!isKeyboardClick(event)) return;
+    if (action === 'addOil' || action === 'addLye') {
+      addIngredient(action === 'addOil' ? 'oil' : 'lye');
+      const next =
+        body.querySelector<HTMLElement>('.hp-ingredient:not([disabled])') ??
+        (cooking ? body.querySelector<HTMLElement>('[data-el="pot"]') : null);
+      next?.focus({ preventScroll: true });
       return;
     }
-    if (action === 'mix') {
-      doMix();
-      return;
-    }
-    if (action === 'retrySoap') {
-      const res = store.retrySoapBatch();
-      if (res.ok) {
-        env.toast(t('toastSoapRetry'), 'info');
-        env.close();
-      } else {
-        renderAll();
-      }
-    }
+    if (action === 'retrySoap') doRetry();
   });
 
   const stopFns: Cleanup[] = [
-    // Hold & scrub inside the pot to stir; the stir button toggles the same flag for keyboard/tap.
+    // Scrub (move) inside the pot to stir; a pointer tap never stirs.
     bindDrag(body, '[data-el="pot"]', {
       threshold: 4,
-      onStart: () => {
-        if (!cooking || !sim) return;
+      onMove: (info) => {
+        if (!cooking || !sim || !info.moved || gestureStir) return;
         gestureStir = true;
         paint(true);
       },
@@ -392,17 +448,27 @@ const renderHotplate = (card: HTMLElement, env: PanelEnv): Cleanup => {
         paint(true);
       },
     }),
-    // Drag an ingredient onto the pot to mix (tap on the pot is the accessible fallback).
+    // Drag an ingredient token (oil / lye) onto the pot, or the failed batch onto the bin.
     bindDrag(body, '[data-drag]', {
       threshold: 6,
-      onStart: () => body.classList.add('is-mixing-drag'),
       onMove: (info) => {
-        body.classList.toggle('is-over-pot', !!dropTargetAt(info.event, '[data-drop="pot"]'));
+        if (!info.moved) return;
+        const kind = info.el.dataset.drag;
+        info.el.style.transform = `translate(${info.dx}px, ${info.dy}px)`;
+        const target = targetAt(info, kind === 'failed' ? '[data-drop="bin"]' : '[data-drop="pot"]');
+        body.classList.toggle('is-over-pot', kind !== 'failed' && !!target);
+        body.classList.toggle('is-over-bin', kind === 'failed' && !!target);
       },
       onEnd: (info) => {
-        body.classList.remove('is-mixing-drag', 'is-over-pot');
-        if (info.cancelled || !info.moved || !dropTargetAt(info.event, '[data-drop="pot"]')) return;
-        doMix();
+        const kind = info.el.dataset.drag;
+        info.el.style.transform = '';
+        body.classList.remove('is-over-pot', 'is-over-bin');
+        if (info.cancelled || !info.moved) return;
+        if (kind === 'oil' || kind === 'lye') {
+          if (targetAt(info, '[data-drop="pot"]')) addIngredient(kind);
+        } else if (kind === 'failed') {
+          if (targetAt(info, '[data-drop="bin"]')) doRetry();
+        }
       },
     }),
   ];
@@ -413,6 +479,9 @@ const renderHotplate = (card: HTMLElement, env: PanelEnv): Cleanup => {
     teardownCooking();
     unsub();
     body.removeEventListener('input', onHeatInput);
+    body.removeEventListener('keydown', onKeyDown);
+    body.removeEventListener('keyup', onKeyUp);
+    body.removeEventListener('focusout', onFocusOut);
     for (const fn of stopFns) fn();
   };
 };
@@ -431,6 +500,7 @@ const renderSink = (card: HTMLElement, env: PanelEnv): Cleanup => {
   live.className = 'panel-live';
   card.append(live);
   let stopped = false;
+  let clothOnHands = false;
 
   const build = (): string => {
     const wet = store.state.room2.wetHands;
@@ -446,20 +516,16 @@ const renderSink = (card: HTMLElement, env: PanelEnv): Cleanup => {
         </svg>
         <span class="sk-stream" aria-hidden="true"></span>
         <span class="sk-basin" aria-hidden="true"></span>
-        <button type="button" class="sk-hands" data-gesture="wash" data-action="wash" aria-label="${escapeHtml(t('sinkWash'))}" ${wet ? 'disabled' : ''}>
+        <button type="button" class="sk-hands" data-gesture="wash" data-drop="hands" data-action="wash" data-focus="wash" aria-label="${escapeHtml(t('sinkWash'))}" ${wet ? 'disabled' : ''}>
           <span class="sk-bubbles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
           <span class="sk-hand sk-hand-a" aria-hidden="true"></span>
           <span class="sk-hand sk-hand-b" aria-hidden="true"></span>
         </button>
-        <button type="button" class="sk-cloth" data-gesture="dry" data-action="dry" aria-label="${escapeHtml(t('sinkDry'))}" ${wet ? '' : 'disabled'}>
+        <button type="button" class="sk-cloth" data-gesture="dry" data-action="dry" data-focus="dry" aria-label="${escapeHtml(t('sinkDry'))}" ${wet ? '' : 'disabled'}>
           <span class="sk-cloth-fold" aria-hidden="true"></span>
         </button>
       </div>
       <p class="hint-line">${icon('info')} ${th('ixSinkHint')}</p>
-      <div class="btn-row">
-        <button type="button" class="btn ${wet ? 'btn-secondary' : 'btn-primary'}" data-action="wash" data-focus="wash" ${wet ? 'disabled' : ''}>${icon('sink')}<span>${th('sinkWash')}</span></button>
-        <button type="button" class="btn ${wet ? 'btn-primary' : 'btn-secondary'}" data-action="dry" data-focus="dry" ${wet ? '' : 'disabled'}>${icon('cloth')}<span>${th('sinkDry')}</span></button>
-      </div>
       ${note(icon('info') + ' ' + th('sinkNote'), 'plain')}
       ${panelFooter()}`;
   };
@@ -482,27 +548,38 @@ const renderSink = (card: HTMLElement, env: PanelEnv): Cleanup => {
   };
 
   const stopFns: Cleanup[] = [
-    // Rub/swipe across the hands under the tap to wash.
+    // Rub across the hands under the tap to wash; motion only while dragging.
     bindDrag(live, '[data-gesture="wash"]', {
       threshold: 6,
-      onStart: () => scene()?.classList.add('is-washing'),
+      onMove: (info) => {
+        scene()?.classList.toggle('is-washing', info.moved);
+      },
       onEnd: (info) => {
         scene()?.classList.remove('is-washing');
-        if (info.cancelled || !info.moved || info.distance < 24) return;
+        if (info.cancelled || !info.moved || info.distance < 28) return;
         if (!store.state.room2.wetHands) doWash();
       },
     }),
-    // Drag/swipe the cloth over the hands to dry.
+    // Drag the cloth onto the hands (or rub it across them) to dry; motion only while dragging.
     bindDrag(live, '[data-gesture="dry"]', {
       threshold: 6,
-      onStart: () => scene()?.classList.add('is-drying'),
+      onStart: () => {
+        clothOnHands = false;
+      },
       onMove: (info) => {
+        if (!info.moved) return;
         info.el.style.transform = `translate(${info.dx}px, ${info.dy}px) rotate(${Math.max(-16, Math.min(16, info.dx * 0.35))}deg)`;
+        const over = !!targetAt(info, '[data-drop="hands"]');
+        if (over) clothOnHands = true;
+        scene()?.classList.toggle('is-over-hands', over);
       },
       onEnd: (info) => {
         info.el.style.transform = '';
-        scene()?.classList.remove('is-drying');
-        if (info.cancelled || !info.moved || info.distance < 24) return;
+        scene()?.classList.remove('is-over-hands');
+        const over = !info.cancelled && info.moved && !!targetAt(info, '[data-drop="hands"]');
+        const valid = over || (clothOnHands && !info.cancelled && info.moved && info.distance >= 40);
+        clothOnHands = false;
+        if (info.cancelled || !valid) return;
         if (store.state.room2.wetHands) doDry();
       },
     }),
@@ -511,9 +588,13 @@ const renderSink = (card: HTMLElement, env: PanelEnv): Cleanup => {
   const unsub = store.subscribe((_state, event) => {
     if (event.type === 'change' || event.type === 'tick') draw();
   });
-  onAction(live, (action) => {
-    if (action === 'wash') doWash();
-    else if (action === 'dry') doDry();
+  onAction(live, (action, _el, event) => {
+    if (!isKeyboardClick(event)) return;
+    if (action === 'wash') {
+      if (!store.state.room2.wetHands) doWash();
+    } else if (action === 'dry') {
+      if (store.state.room2.wetHands) doDry();
+    }
   });
   draw();
   return () => {
@@ -606,16 +687,14 @@ const renderPanel = (card: HTMLElement, env: PanelEnv): Cleanup => {
   };
 
   const stopFns: Cleanup[] = [
-    // Drag a breaker lever upwards to flip it; a plain tap/click also flips via onAction.
+    // Drag a breaker lever upward to flip it; a pointer tap never flips, keyboard uses onAction.
     bindDrag(live, '[data-breaker]', {
       axis: 'y',
       threshold: 5,
-      onStart: (info) => info.el.classList.add('is-pulling'),
       onMove: (info) => {
         info.el.style.setProperty('--pull', `${Math.max(-34, Math.min(10, info.dy))}px`);
       },
       onEnd: (info) => {
-        info.el.classList.remove('is-pulling');
         info.el.style.removeProperty('--pull');
         if (info.cancelled || !info.moved || info.dy > -16) return;
         flip(info.el);
@@ -626,7 +705,8 @@ const renderPanel = (card: HTMLElement, env: PanelEnv): Cleanup => {
   const unsub = store.subscribe((_state, event) => {
     if (event.type === 'change' || event.type === 'tick') draw();
   });
-  onAction(live, (action) => {
+  onAction(live, (action, _el, event) => {
+    if (!isKeyboardClick(event)) return;
     if (action === 'reset') doReset();
     else if (action === 'extra') doExtra();
   });

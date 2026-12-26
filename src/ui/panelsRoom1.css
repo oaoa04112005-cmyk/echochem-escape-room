@@ -1,4 +1,8 @@
-/* Room 1 direct-manipulation panels: stove, waste bench, cutting board. */
+/*
+ * Room 1 direct-manipulation panels: stove, waste bench, cutting board.
+ * No ambient/looping animations: state is rendered statically, motion only
+ * while a pointer drag is in progress (transform driven from JS).
+ */
 
 .modal-stove [hidden],
 .modal-waste [hidden],
@@ -6,22 +10,23 @@
   display: none !important;
 }
 
-.modal-stove :is(.ix-pot-btn, .ix-heat-dial, .ix-cabbage-token),
-.modal-waste :is(.ix-bottle, .ix-beaker-btn, .ix-sink-btn),
+.modal-stove :is(.ix-heat-dial, .ix-hand-token, .ix-cabbage-token),
+.modal-waste :is(.ix-bottle, .ix-beaker-btn),
 .modal-board .ix-board-stage {
   appearance: none;
   -webkit-appearance: none;
   font: inherit;
   color: inherit;
   margin: 0;
-  cursor: pointer;
+  padding: 0;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   -webkit-user-select: none;
+  touch-action: none;
 }
 
-.modal-stove :is(.ix-pot-btn, .ix-heat-dial, .ix-cabbage-token):focus-visible,
-.modal-waste :is(.ix-bottle, .ix-beaker-btn, .ix-sink-btn):focus-visible,
+.modal-stove :is(.ix-heat-dial, .ix-hand-token, .ix-cabbage-token):focus-visible,
+.modal-waste :is(.ix-bottle, .ix-beaker-btn):focus-visible,
 .modal-board .ix-board-stage:focus-visible {
   outline: 3px solid rgba(46, 94, 78, 0.55);
   outline-offset: 3px;
@@ -36,14 +41,14 @@
 .modal-stove .ix-stove-scene {
   position: relative;
   margin: 4px 0 10px;
-  padding: 28px 12px 14px;
+  padding: 26px 12px 14px;
   border-radius: 20px;
   border: 1.5px solid rgba(23, 59, 48, 0.12);
   background:
     radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, 0.68), transparent 62%),
     linear-gradient(180deg, #f6efe3 0%, #efe5d4 100%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
-  overflow: hidden;
+  overflow: visible;
 }
 
 .modal-stove .ix-stove-scene::after {
@@ -53,6 +58,7 @@
   right: 0;
   bottom: 0;
   height: 16px;
+  border-radius: 0 0 18px 18px;
   background: linear-gradient(180deg, rgba(185, 130, 90, 0.24), rgba(185, 130, 90, 0.08));
   border-top: 1px solid rgba(185, 130, 90, 0.3);
   pointer-events: none;
@@ -68,27 +74,13 @@
   align-items: center;
 }
 
-.modal-stove :is(.ix-pot-btn, .ix-pot-static) {
+.modal-stove .ix-pot {
   position: relative;
   z-index: 2;
   display: block;
   width: 168px;
   max-width: 100%;
   height: 112px;
-  padding: 0;
-  border: 0;
-  border-radius: 24px;
-  background: transparent;
-  touch-action: manipulation;
-}
-
-.modal-stove .ix-pot-btn {
-  cursor: pointer;
-  transition: transform 0.12s ease;
-}
-
-.modal-stove .ix-pot-btn:active {
-  transform: scale(0.985);
 }
 
 .modal-stove .ix-pot-art {
@@ -144,11 +136,10 @@
   border: 2px solid rgba(30, 43, 38, 0.36);
   box-shadow: inset 0 6px 8px rgba(255, 255, 255, 0.35), 0 8px 14px rgba(23, 59, 48, 0.18);
   overflow: hidden;
-  transition: box-shadow 0.18s ease;
 }
 
-.modal-stove .ix-stove-scene.is-drop-ready .ix-pot-vessel {
-  box-shadow: 0 0 0 4px rgba(107, 63, 153, 0.35), inset 0 6px 8px rgba(255, 255, 255, 0.35),
+.modal-stove .ix-pot.is-drop-ready .ix-pot-vessel {
+  box-shadow: 0 0 0 4px rgba(107, 63, 153, 0.42), inset 0 6px 8px rgba(255, 255, 255, 0.35),
     0 8px 14px rgba(23, 59, 48, 0.18);
 }
 
@@ -161,7 +152,6 @@
   border-radius: 4px 4px 18px 18px;
   overflow: hidden;
   background: linear-gradient(180deg, #cfe3ee, #a9c6d8);
-  transition: background 0.35s ease;
 }
 
 .modal-stove .ix-pot-water.has-cabbage {
@@ -224,9 +214,10 @@
   transform: rotate(4deg);
 }
 
+/* Bubbles / steam are static indicators driven by the pot temperature state. */
 .modal-stove .ix-bubble {
   position: absolute;
-  bottom: 3px;
+  bottom: 6px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.74);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5);
@@ -241,23 +232,34 @@
 
 .modal-stove .ix-b2 {
   left: 36%;
+  bottom: 10px;
   width: 6px;
   height: 6px;
-  animation-delay: 0.35s;
 }
 
 .modal-stove .ix-b3 {
   left: 56%;
   width: 9px;
   height: 9px;
-  animation-delay: 0.6s;
 }
 
 .modal-stove .ix-b4 {
   left: 76%;
+  bottom: 12px;
   width: 6px;
   height: 6px;
-  animation-delay: 0.2s;
+}
+
+.modal-stove .ix-stove-scene[data-boil='simmer'] .ix-bubble {
+  opacity: 0.4;
+}
+
+.modal-stove .ix-stove-scene[data-boil='boil'] .ix-bubble {
+  opacity: 0.75;
+}
+
+.modal-stove .ix-stove-scene[data-boil='overheat'] .ix-bubble {
+  opacity: 1;
 }
 
 .modal-stove .ix-steam {
@@ -265,7 +267,7 @@
   left: 50%;
   bottom: 88px;
   width: 84px;
-  height: 44px;
+  height: 30px;
   transform: translateX(-50%);
   display: block;
   pointer-events: none;
@@ -285,17 +287,29 @@
 
 .modal-stove .ix-steam i:nth-child(1) {
   left: 14px;
+  height: 18px;
 }
 
 .modal-stove .ix-steam i:nth-child(2) {
   left: 38px;
-  height: 30px;
-  animation-delay: 0.7s;
+  height: 26px;
 }
 
 .modal-stove .ix-steam i:nth-child(3) {
   left: 60px;
-  animation-delay: 1.3s;
+  height: 20px;
+}
+
+.modal-stove .ix-stove-scene[data-boil='simmer'] .ix-steam i {
+  opacity: 0.3;
+}
+
+.modal-stove .ix-stove-scene[data-boil='boil'] .ix-steam i {
+  opacity: 0.62;
+}
+
+.modal-stove .ix-stove-scene[data-boil='overheat'] .ix-steam i {
+  opacity: 0.95;
 }
 
 .modal-stove .ix-flames {
@@ -309,7 +323,6 @@
   margin-top: -8px;
   transform-origin: 50% 100%;
   opacity: 0;
-  transition: opacity 0.22s ease, transform 0.22s ease;
 }
 
 .modal-stove .ix-stove-scene[data-heat='low'] .ix-flames {
@@ -334,19 +347,21 @@
   border-radius: 52% 48% 50% 50% / 68% 68% 32% 32%;
   background: radial-gradient(ellipse at 50% 78%, #fbe9a9 0%, #f0c04e 34%, #e86a4a 74%, rgba(232, 106, 74, 0) 100%);
   transform-origin: 50% 100%;
-  animation: ix-flicker 0.9s ease-in-out infinite alternate;
+}
+
+.modal-stove .ix-flame:nth-child(1) {
+  transform: rotate(-3deg);
 }
 
 .modal-stove .ix-flame:nth-child(2) {
   width: 20px;
   height: 34px;
   margin-top: -4px;
-  animation-delay: -0.3s;
 }
 
 .modal-stove .ix-flame:nth-child(3) {
   height: 24px;
-  animation-delay: -0.55s;
+  transform: rotate(3deg);
 }
 
 .modal-stove .ix-stove-body {
@@ -372,7 +387,6 @@
   border: 2px solid rgba(233, 180, 76, 0.55);
   background: radial-gradient(ellipse at 50% 60%, rgba(232, 106, 74, 0.55), rgba(23, 59, 48, 0) 72%);
   opacity: 0.4;
-  transition: opacity 0.25s ease;
 }
 
 .modal-stove .ix-stove-scene[data-heat='low'] .ix-burner-ring,
@@ -397,26 +411,35 @@
   display: block;
   width: 100%;
   margin: 2px 0 10px;
-  padding: 12px 18px 8px;
+  padding: 12px 16px 8px;
   border: 1.5px solid rgba(23, 59, 48, 0.12);
   border-radius: 16px;
   background: linear-gradient(180deg, #f3ecdf, #ebe2d1);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
   touch-action: pan-y;
+  cursor: default;
 }
 
 .modal-stove .ix-dial-track {
   position: relative;
   display: block;
-  height: 34px;
-  margin: 0 10px 2px;
+  height: 36px;
+  margin: 0 0 2px;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+
+.modal-stove .ix-dial-track.ix-grabbed {
+  cursor: grabbing;
 }
 
 .modal-stove .ix-dial-rail {
   position: absolute;
   left: 0;
   right: 0;
-  top: 12px;
+  top: 13px;
   height: 10px;
   border-radius: 999px;
   background: #d8d1c2;
@@ -426,28 +449,29 @@
 .modal-stove .ix-dial-fill {
   position: absolute;
   left: 0;
-  top: 12px;
+  top: 13px;
   width: 0%;
   height: 10px;
   border-radius: 999px;
   background: linear-gradient(90deg, #8fae9b, #e9b44c 55%, #e86a4a);
-  transition: width 0.16s ease;
+  pointer-events: none;
 }
 
 .modal-stove .ix-dial-stop {
   position: absolute;
-  top: 17px;
+  top: 18px;
   width: 8px;
   height: 8px;
   border-radius: 50%;
   transform: translate(-50%, -50%);
   background: #fffdf7;
   border: 2px solid rgba(23, 59, 48, 0.35);
+  pointer-events: none;
 }
 
 .modal-stove .ix-dial-knob {
   position: absolute;
-  top: 17px;
+  top: 18px;
   left: 0%;
   width: 30px;
   height: 30px;
@@ -457,16 +481,22 @@
   border: 2px solid #173b30;
   box-shadow: 0 4px 10px rgba(23, 59, 48, 0.28), inset 0 1px 0 #fff;
   pointer-events: none;
-  transition: left 0.16s ease;
 }
 
-.modal-stove .ix-heat-dial.ix-grabbed .ix-dial-knob,
-.modal-stove .ix-heat-dial.ix-dragging .ix-dial-knob,
-.modal-stove .ix-heat-dial.is-adjusting .ix-dial-knob,
-.modal-stove .ix-heat-dial.ix-grabbed .ix-dial-fill,
-.modal-stove .ix-heat-dial.ix-dragging .ix-dial-fill,
-.modal-stove .ix-heat-dial.is-adjusting .ix-dial-fill {
-  transition: none;
+.modal-stove .ix-dial-track.ix-grabbed .ix-dial-knob {
+  transform: translate(-50%, -50%) scale(1.14);
+}
+
+.modal-stove .ix-heat-dial[data-heat='low'] .ix-dial-knob {
+  border-color: #2e5e4e;
+}
+
+.modal-stove .ix-heat-dial[data-heat='medium'] .ix-dial-knob {
+  border-color: #b07a18;
+}
+
+.modal-stove .ix-heat-dial[data-heat='high'] .ix-dial-knob {
+  border-color: #a34a33;
 }
 
 .modal-stove .ix-dial-labels {
@@ -498,35 +528,76 @@
   margin: 6px 0 2px;
 }
 
-/* Chopped cabbage token (tap or drag into the pot) */
-.modal-stove .ix-cabbage-token {
+/* Drag tokens (cabbage / hand-cloth) */
+.modal-stove :is(.ix-hand-token, .ix-cabbage-token) {
   position: absolute;
-  right: 10px;
-  bottom: 20px;
-  z-index: 3;
+  z-index: 4;
   display: grid;
   place-items: center;
-  width: 62px;
-  height: 62px;
-  padding: 0;
-  border-radius: 18px;
-  border: 1.5px solid rgba(107, 63, 153, 0.35);
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(23, 59, 48, 0.18);
+  background: linear-gradient(180deg, #fffdf7, #efe5d2);
+  box-shadow: 0 5px 12px rgba(23, 59, 48, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.modal-stove :is(.ix-hand-token, .ix-cabbage-token).ix-grabbed {
+  cursor: grabbing;
+  z-index: 9;
+  box-shadow: 0 12px 22px rgba(23, 59, 48, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.modal-stove .ix-hand-token {
+  left: 6px;
+  bottom: 12px;
+}
+
+.modal-stove .ix-hand-token[data-tool='cloth'] {
+  border-color: rgba(201, 85, 58, 0.35);
+  background: linear-gradient(180deg, #fff7ec, #f4e2cb);
+}
+
+.modal-stove .ix-hand-glyph {
+  display: grid;
+  place-items: center;
+  color: #2e5e4e;
+}
+
+.modal-stove .ix-hand-glyph .icon {
+  width: 28px;
+  height: 28px;
+}
+
+.modal-stove .ix-hand-glyph-cloth {
+  color: #b0562f;
+}
+
+.modal-stove .ix-hand-token[data-tool='hand'] .ix-hand-glyph-cloth {
+  display: none;
+}
+
+.modal-stove .ix-hand-token[data-tool='cloth'] .ix-hand-glyph-hand {
+  display: none;
+}
+
+.modal-stove .ix-cabbage-token {
+  right: 8px;
+  bottom: 16px;
+  width: 58px;
+  height: 58px;
+  border-color: rgba(107, 63, 153, 0.35);
   background: radial-gradient(circle at 35% 30%, #f3e9fa, #e3d2f0);
   box-shadow: 0 6px 14px rgba(107, 63, 153, 0.18);
   touch-action: none;
-  transition: transform 0.16s ease, box-shadow 0.16s ease;
 }
 
 .modal-stove .ix-cabbage-token.ix-grabbed {
-  cursor: grabbing;
-  transition: none;
   box-shadow: 0 14px 24px rgba(107, 63, 153, 0.28);
-  z-index: 5;
-}
-
-/* Let elementFromPoint hit the pot below the dragged token. */
-.modal-stove .ix-cabbage-token.ix-dragging {
-  pointer-events: none;
 }
 
 .modal-stove .ix-cabbage-art {
@@ -534,6 +605,7 @@
   display: block;
   width: 42px;
   height: 34px;
+  pointer-events: none;
 }
 
 .modal-stove .ix-cabbage-art i {
@@ -581,6 +653,7 @@
     radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.72), transparent 62%),
     linear-gradient(180deg, #f8f3e9, #efe7d8);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  overflow: visible;
 }
 
 .modal-waste .ix-waste-bench {
@@ -598,20 +671,27 @@
 }
 
 .modal-waste .ix-bottle {
+  position: relative;
   display: grid;
   place-items: end center;
   width: 60px;
   height: 92px;
-  padding: 0;
   border: 0;
   background: transparent;
   touch-action: none;
-  transition: transform 0.14s ease, filter 0.14s ease, opacity 0.18s ease;
+  cursor: grab;
 }
 
 .modal-waste .ix-bottle:not(:disabled):active {
   cursor: grabbing;
-  transform: translateY(2px) scale(0.97);
+}
+
+.modal-waste .ix-bottle.ix-grabbed {
+  cursor: grabbing;
+}
+
+.modal-waste .ix-bottle.ix-dragging {
+  z-index: 8;
 }
 
 .modal-waste .ix-bottle:disabled {
@@ -739,11 +819,57 @@
   color: #7c4aa0;
 }
 
+/* Pour stream: visible only while a bottle is held over the beaker. */
+.modal-waste .ix-pour {
+  display: none;
+  position: absolute;
+  left: 50%;
+  top: calc(100% - 6px);
+  transform: translateX(-50%);
+  width: 10px;
+  height: 34px;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+  z-index: 9;
+}
+
+.modal-waste .ix-pour i {
+  display: block;
+  width: 7px;
+  height: 9px;
+  border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+  background: #8f5bb8;
+}
+
+.modal-waste .ix-pour i:nth-child(2) {
+  width: 6px;
+  height: 8px;
+  margin-left: 2px;
+}
+
+.modal-waste .ix-bottle.is-pouring .ix-pour {
+  display: flex;
+}
+
+.modal-waste .ix-bottle-naoh .ix-pour i {
+  background: linear-gradient(180deg, #f3e4b8, #d99a2b);
+}
+
+.modal-waste .ix-bottle-hcl .ix-pour i {
+  background: linear-gradient(180deg, #f2a58f, #d85b42);
+}
+
+.modal-waste .ix-bottle-indicator .ix-pour i {
+  background: linear-gradient(180deg, #b084d4, #6b3f99);
+}
+
 .modal-waste .ix-waste-floor {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 6px;
+  gap: 4px;
   padding: 0 2px;
 }
 
@@ -751,134 +877,68 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 88px;
-  height: 108px;
-  padding: 0;
+  width: 80px;
+  height: 104px;
   border: 0;
   border-radius: 18px;
   background: transparent;
   touch-action: none;
+  cursor: grab;
+  flex: none;
 }
 
 .modal-waste .ix-beaker-btn.ix-grabbed {
   cursor: grabbing;
 }
 
-.modal-waste .ix-beaker-btn.ix-dragging .ix-waste-beaker {
-  opacity: 0.3;
-  transform: scale(0.96);
+.modal-waste .ix-beaker-btn.ix-dragging {
+  z-index: 8;
 }
 
 .modal-waste .ix-waste-beaker {
-  width: 78px;
-  height: 96px;
-  transform-origin: 50% 100%;
-  transition: opacity 0.15s ease, transform 0.15s ease;
-}
-
-.modal-waste .ix-waste-beaker .lab-beaker-liquid {
-  transform-origin: 50% 100%;
-}
-
-.modal-waste .ix-beaker-drip {
-  position: absolute;
-  left: 50%;
-  top: 2px;
-  width: 28px;
-  height: 70px;
-  transform: translateX(-50%);
+  width: 74px;
+  height: 92px;
   pointer-events: none;
-  z-index: 2;
 }
 
-.modal-waste .ix-beaker-drip i {
-  position: absolute;
-  left: 50%;
-  top: 0;
-  width: 8px;
-  height: 12px;
-  margin-left: -4px;
-  border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
-  background: #8f5bb8;
-  opacity: 0;
+.modal-waste .ix-beaker-btn.is-drop-ready .ix-waste-beaker {
+  filter: drop-shadow(0 0 8px rgba(107, 63, 153, 0.68));
 }
 
-.modal-waste .ix-beaker-drip i:nth-child(2) {
-  margin-left: 2px;
-  width: 6px;
-  height: 9px;
-}
-
-.modal-waste .ix-waste-stage[data-drip='indicator'] .ix-beaker-drip i {
-  background: linear-gradient(180deg, #b084d4, #6b3f99);
-}
-
-.modal-waste .ix-waste-stage[data-drip='naoh'] .ix-beaker-drip i {
-  background: linear-gradient(180deg, #f3e4b8, #d99a2b);
-}
-
-.modal-waste .ix-waste-stage[data-drip='hcl'] .ix-beaker-drip i {
-  background: linear-gradient(180deg, #f2a58f, #d85b42);
-}
-
-.modal-waste .ix-waste-stage.is-dripping .ix-beaker-drip i {
-  animation: ix-drip 0.55s cubic-bezier(0.4, 0.05, 0.8, 0.6) forwards;
-}
-
-.modal-waste .ix-waste-stage.is-dripping .ix-beaker-drip i:nth-child(2) {
-  animation-delay: 0.14s;
-}
-
-.modal-waste .ix-waste-stage.is-dripping .ix-waste-beaker .lab-beaker-liquid {
-  animation: ix-liquid-pop 0.45s ease;
-}
-
-.modal-waste .ix-drag-arrow {
-  flex: 1;
-  display: grid;
-  place-items: center;
-  padding-bottom: 48px;
-  color: rgba(46, 94, 78, 0.42);
-}
-
-.modal-waste .ix-drag-arrow .icon {
-  width: 26px;
-  height: 26px;
-  animation: ix-nudge 1.8s ease-in-out infinite;
-}
-
-.modal-waste .ix-sink-btn {
+.modal-waste .ix-sink {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  min-width: 100px;
-  max-width: 128px;
-  padding: 4px 4px 2px;
-  border: 0;
+  flex: 1 1 auto;
+  min-width: 88px;
+  max-width: 118px;
+  padding: 5px 4px 4px;
   border-radius: 16px;
-  background: transparent;
-  touch-action: manipulation;
-  transition: opacity 0.18s ease, filter 0.18s ease;
+  border: 1.5px dashed transparent;
 }
 
-.modal-waste .ix-sink-btn:disabled {
-  cursor: default;
+.modal-waste .ix-waste-stage[data-applied='false'] .ix-sink {
   opacity: 0.45;
   filter: saturate(0.55);
+}
+
+.modal-waste .ix-sink.is-drop-ready {
+  border-color: rgba(46, 94, 78, 0.55);
+  background: rgba(58, 155, 122, 0.16);
+}
+
+.modal-waste .ix-waste-stage[data-neutral='true'] .ix-sink {
+  border-color: rgba(58, 155, 122, 0.4);
 }
 
 .modal-waste .ix-sink-art {
   position: relative;
   display: block;
-  width: 102px;
-  height: 64px;
-  transition: transform 0.16s ease, filter 0.16s ease;
-}
-
-.modal-waste .ix-sink-btn.is-drop-ready .ix-sink-art {
-  transform: translateY(-3px) scale(1.04);
-  filter: drop-shadow(0 6px 10px rgba(58, 155, 122, 0.35));
+  width: 96px;
+  max-width: 100%;
+  height: 58px;
+  pointer-events: none;
 }
 
 .modal-waste .ix-sink-basin {
@@ -886,8 +946,8 @@
   left: 4px;
   right: 4px;
   top: 12px;
-  height: 42px;
-  border-radius: 8px 8px 22px 22px;
+  height: 38px;
+  border-radius: 8px 8px 20px 20px;
   background: linear-gradient(180deg, #cdd7d2, #9aa7a3);
   border: 2px solid rgba(30, 43, 38, 0.35);
   box-shadow: inset 0 6px 8px rgba(23, 59, 48, 0.25);
@@ -897,9 +957,9 @@
   content: '';
   position: absolute;
   left: 50%;
-  top: 9px;
-  width: 26px;
-  height: 11px;
+  top: 8px;
+  width: 24px;
+  height: 10px;
   transform: translateX(-50%);
   border-radius: 50%;
   background: #3b514a;
@@ -908,10 +968,10 @@
 
 .modal-waste .ix-sink-faucet {
   position: absolute;
-  right: 20px;
+  right: 18px;
   top: 0;
-  width: 26px;
-  height: 20px;
+  width: 24px;
+  height: 18px;
   border-top: 4px solid #9aa7a3;
   border-right: 4px solid #9aa7a3;
   border-radius: 0 12px 0 0;
@@ -930,24 +990,80 @@
 
 .modal-waste .ix-sink-puddle {
   position: absolute;
-  left: 20px;
-  right: 20px;
+  left: 18px;
+  right: 18px;
   bottom: 0;
   height: 8px;
   border-radius: 50%;
   background: rgba(58, 155, 122, 0.24);
 }
 
-.modal-waste .ix-sink-label {
-  display: block;
-  font-size: 10.5px;
-  font-weight: 800;
-  line-height: 1.2;
-  color: #3f5a50;
-  text-align: center;
+.modal-waste .ix-taste-target {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  flex: 0 0 auto;
+  width: 72px;
+  padding: 5px 3px 4px;
+  border-radius: 14px;
+  border: 1.5px dashed rgba(201, 85, 58, 0.38);
+  background: rgba(253, 245, 238, 0.7);
 }
 
-.modal-waste .ix-sink-label .tr-en {
+.modal-waste .ix-taste-target.is-drop-ready {
+  border-color: #c9553a;
+  background: #fbe3dc;
+}
+
+.modal-waste .ix-mouth-art {
+  position: relative;
+  display: block;
+  width: 42px;
+  height: 28px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 35%, #3f1d1a 0%, #5a2a24 55%, #8a4b41 100%);
+  border: 3px solid #c9553a;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.modal-waste .ix-tongue {
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 22px;
+  height: 15px;
+  transform: translateX(-50%);
+  border-radius: 50% 50% 45% 45%;
+  background: #e98c8c;
+}
+
+.modal-waste .ix-sink-label,
+.modal-waste .ix-taste-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  color: #3f5a50;
+}
+
+.modal-waste .ix-taste-label {
+  color: #a34a33;
+}
+
+.modal-waste .ix-taste-label .icon {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+
+.modal-waste .ix-sink-label .tr-en,
+.modal-waste .ix-taste-label .tr-en {
   font-weight: 600;
   opacity: 0.75;
 }
@@ -964,20 +1080,6 @@
   font-size: 23px;
 }
 
-.modal-waste .ix-waste-stage[data-neutral='true'] .ix-sink-btn:not(:disabled) .ix-sink-basin {
-  box-shadow: 0 0 0 3px rgba(58, 155, 122, 0.24), inset 0 6px 8px rgba(23, 59, 48, 0.25);
-}
-
-.ix-beaker-ghost {
-  position: fixed;
-  left: 0;
-  top: 0;
-  z-index: 85;
-  transform: translate(-50%, -50%) rotate(-4deg);
-  pointer-events: none;
-  filter: drop-shadow(0 12px 16px rgba(23, 59, 48, 0.28));
-}
-
 /* ── Cutting board ─────────────────────────────────────────────────────── */
 
 .modal-board .ix-board-wrap {
@@ -992,7 +1094,6 @@
   display: block;
   width: 100%;
   height: clamp(196px, 46vw, 244px);
-  padding: 0;
   border: 1.5px solid rgba(23, 59, 48, 0.12);
   border-radius: 22px;
   overflow: hidden;
@@ -1050,7 +1151,6 @@
   width: 108px;
   height: 96px;
   transform: translate(-50%, -54%);
-  transition: transform 0.22s ease, opacity 0.22s ease;
 }
 
 .modal-board .ix-board-cabbage i {
@@ -1126,7 +1226,6 @@
   background: linear-gradient(120deg, #b98ad8, #8c5cb5);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
   opacity: 0;
-  transition: opacity 0.2s ease;
 }
 
 .modal-board .ix-board-shreds i:nth-child(1) {
@@ -1218,7 +1317,6 @@
   display: block;
   width: min(62%, 176px);
   transform: translate(calc(var(--knife-x, 0px) - 50%), -50%) rotate(-9deg);
-  transition: transform 0.2s ease;
   filter: drop-shadow(0 8px 8px rgba(23, 59, 48, 0.25));
 }
 
@@ -1228,140 +1326,6 @@
   height: auto;
 }
 
-.modal-board .ix-board-stage.ix-dragging .ix-board-knife {
-  transition: none;
-}
-
-.modal-board .ix-board-stage.is-chopping .ix-board-knife {
-  animation: ix-chop 0.34s cubic-bezier(0.3, 0.7, 0.3, 1);
-}
-
 .modal-board .ix-cut-meter .progress {
   margin: 2px 0 4px;
-}
-
-/* ── Keyframes ─────────────────────────────────────────────────────────── */
-
-@keyframes ix-flicker {
-  from {
-    transform: scaleY(0.92) scaleX(1.02) rotate(-2deg);
-  }
-  to {
-    transform: scaleY(1.06) scaleX(0.96) rotate(2deg);
-  }
-}
-
-@keyframes ix-bubble {
-  0% {
-    transform: translateY(0) scale(0.6);
-    opacity: 0;
-  }
-  20% {
-    opacity: 0.85;
-  }
-  100% {
-    transform: translateY(-44px) scale(1.05);
-    opacity: 0;
-  }
-}
-
-@keyframes ix-steam {
-  0% {
-    transform: translateY(4px) scaleX(0.8);
-    opacity: 0;
-  }
-  25% {
-    opacity: 0.8;
-  }
-  100% {
-    transform: translateY(-26px) scaleX(1.25);
-    opacity: 0;
-  }
-}
-
-@keyframes ix-drip {
-  0% {
-    transform: translateY(0) scale(0.7);
-    opacity: 0;
-  }
-  18% {
-    opacity: 1;
-  }
-  80% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(58px) scale(1);
-    opacity: 0;
-  }
-}
-
-@keyframes ix-liquid-pop {
-  50% {
-    transform: scaleY(1.06);
-  }
-}
-
-@keyframes ix-nudge {
-  0%,
-  100% {
-    transform: translateX(-3px);
-  }
-  50% {
-    transform: translateX(4px);
-  }
-}
-
-@keyframes ix-chop {
-  0% {
-    transform: translate(-74%, -50%) rotate(-13deg);
-  }
-  55% {
-    transform: translate(-28%, -50%) rotate(-4deg);
-  }
-  100% {
-    transform: translate(calc(var(--knife-x, 0px) - 50%), -50%) rotate(-9deg);
-  }
-}
-
-.modal-stove .ix-stove-scene[data-boil='simmer'] .ix-bubble {
-  animation: ix-bubble 1.8s ease-in infinite;
-}
-
-.modal-stove .ix-stove-scene[data-boil='boil'] .ix-bubble {
-  animation: ix-bubble 1.05s ease-in infinite;
-}
-
-.modal-stove .ix-stove-scene[data-boil='overheat'] .ix-bubble {
-  animation: ix-bubble 0.65s ease-in infinite;
-}
-
-.modal-stove .ix-stove-scene[data-boil='simmer'] .ix-steam i {
-  animation: ix-steam 2.6s ease-out infinite;
-  opacity: 0.35;
-}
-
-.modal-stove .ix-stove-scene[data-boil='boil'] .ix-steam i,
-.modal-stove .ix-stove-scene[data-boil='overheat'] .ix-steam i {
-  animation: ix-steam 1.9s ease-out infinite;
-  opacity: 0.85;
-}
-
-/* ── Reduced motion ────────────────────────────────────────────────────── */
-
-@media (prefers-reduced-motion: reduce) {
-  .modal-stove .ix-flame,
-  .modal-stove .ix-bubble,
-  .modal-stove .ix-steam i,
-  .modal-waste .ix-beaker-drip i,
-  .modal-waste .ix-drag-arrow .icon,
-  .modal-board .ix-board-stage.is-chopping .ix-board-knife {
-    animation: none !important;
-  }
-
-  .modal-stove :is(.ix-heat-dial, .ix-dial-knob, .ix-dial-fill, .ix-flames, .ix-burner-ring, .ix-pot-water, .ix-cabbage-token, .ix-pot-vessel),
-  .modal-waste :is(.ix-bottle, .ix-beaker-btn, .ix-sink-art, .ix-sink-btn, .ix-waste-beaker),
-  .modal-board :is(.ix-board-cabbage, .ix-board-knife, .ix-board-shreds i) {
-    transition: none !important;
-  }
 }

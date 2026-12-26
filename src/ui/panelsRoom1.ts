@@ -3,7 +3,7 @@ import { INDICATOR_STYLE, createBoilSim, isNeutral, stepBoil, type BoilSim, type
 import { STATIONS } from '../game/content';
 import type { UiKey } from '../game/i18n';
 import type { IndicatorKey } from '../game/types';
-import { bindDrag, dropTargetAt, type DragInfo } from './gestureKit';
+import { bindDrag, isKeyboardClick, targetAt } from './gestureKit';
 import {
   activeFocusKey,
   emptyState,
@@ -84,33 +84,42 @@ const potArt = (withCabbage: boolean): string => `
     <span class="ix-steam"><i></i><i></i><i></i></span>
   </span>`;
 
-/** Stove unit + pot; interactive pot is a real button (tap to touch, drop target for cabbage). */
-const stoveSceneHtml = (interactive: boolean): string => `
-  <div class="ix-stove-scene" data-ref="scene" data-heat="off" data-boil="off">
+/** Hand (or kitchen cloth when carried) token; drag it onto the pot to check the heat. */
+const handTokenHtml = (tool: 'hand' | 'cloth'): string => `
+  <button type="button" class="ix-hand-token" data-action="touch" data-focus="touch" data-tool="${tool}" aria-label="${escapeHtml(t('stoveTouch'))}">
+    <span class="ix-hand-glyph ix-hand-glyph-hand" aria-hidden="true">${icon('touch')}</span>
+    <span class="ix-hand-glyph ix-hand-glyph-cloth" aria-hidden="true">${icon('cloth')}</span>
+  </button>`;
+
+const cabbageTokenHtml = (): string => `
+  <button type="button" class="ix-cabbage-token" data-action="add" data-focus="add" aria-label="${escapeHtml(t('stoveAddCabbage'))}">
+    <span class="ix-cabbage-art" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+  </button>`;
+
+/** Static stove scene; the pot is a drop target only (no pointer tap actions). */
+const stoveSceneHtml = (opts: { withCabbage: boolean; handTool?: 'hand' | 'cloth' }): string => `
+  <div class="ix-stove-scene" data-heat="off" data-boil="off">
     <div class="ix-stove-unit">
-      ${
-        interactive
-          ? `<button type="button" class="ix-pot-btn" data-action="touch" data-focus="touch" data-drop="pot" aria-label="${escapeHtml(t('stoveTouch'))}">${potArt(true)}</button>`
-          : `<div class="ix-pot-static" data-drop="pot">${potArt(false)}</div>`
-      }
+      <div class="ix-pot" data-drop="pot">${potArt(opts.withCabbage)}</div>
       <div class="ix-flames" aria-hidden="true"><span class="ix-flame"></span><span class="ix-flame"></span><span class="ix-flame"></span></div>
       <div class="ix-stove-body" aria-hidden="true">
         <span class="ix-burner-ring"></span>
         <span class="ix-grate"></span>
       </div>
     </div>
+    ${opts.handTool ? handTokenHtml(opts.handTool) : ''}
   </div>`;
 
 const heatDialHtml = (current: HeatLevel): string => `
-  <button type="button" class="ix-heat-dial" data-action="cycle-heat" data-focus="dial" aria-label="${escapeHtml(`${t('stoveHeat')}: ${t(HEAT_LABEL_KEY[current])}`)}" aria-describedby="ix-stove-hint">
-    <span class="ix-dial-track" aria-hidden="true">
-      <span class="ix-dial-rail"></span>
-      <span class="ix-dial-fill" data-ref="dial-fill"></span>
-      <span class="ix-dial-stop" style="left:0%"></span>
-      <span class="ix-dial-stop" style="left:33.333%"></span>
-      <span class="ix-dial-stop" style="left:66.667%"></span>
-      <span class="ix-dial-stop" style="left:100%"></span>
-      <span class="ix-dial-knob" data-ref="dial-knob"></span>
+  <button type="button" class="ix-heat-dial" data-focus="dial" data-heat="${current}" aria-label="${escapeHtml(`${t('stoveHeat')}: ${t(HEAT_LABEL_KEY[current])}`)}" aria-describedby="ix-stove-hint">
+    <span class="ix-dial-track">
+      <span class="ix-dial-rail" aria-hidden="true"></span>
+      <span class="ix-dial-fill" data-ref="dial-fill" aria-hidden="true"></span>
+      <span class="ix-dial-stop" style="left:0%" aria-hidden="true"></span>
+      <span class="ix-dial-stop" style="left:33.333%" aria-hidden="true"></span>
+      <span class="ix-dial-stop" style="left:66.667%" aria-hidden="true"></span>
+      <span class="ix-dial-stop" style="left:100%" aria-hidden="true"></span>
+      <span class="ix-dial-knob" data-ref="dial-knob" aria-hidden="true"></span>
     </span>
     <span class="ix-dial-labels" aria-hidden="true">
       ${HEAT_LEVELS.map((level) => `<span>${th(HEAT_LABEL_KEY[level])}</span>`).join('')}
@@ -136,8 +145,10 @@ const renderStove = (card: HTMLElement, env: PanelEnv): Cleanup => {
   let raf = 0;
   let lastTs = 0;
   let phase: 'ready' | 'empty' | 'boil' | null = null;
-  let suppressActionsUntil = 0;
+  let dragProgress: number | null = null;
   let dragStartHeat: HeatLevel = 'off';
+
+  const toolNow = (): 'hand' | 'cloth' => (store.state.hand === 'cloth' ? 'cloth' : 'hand');
 
   const zoneMarker = (temp: number): number => {
     const min = 25;
@@ -150,7 +161,7 @@ const renderStove = (card: HTMLElement, env: PanelEnv): Cleanup => {
       <span class="result-icon" aria-hidden="true">${icon('check')}</span>
       <p>${th('stoveReady')}</p>
     </div>
-    <button type="button" class="btn btn-secondary btn-block" data-action="touch" data-focus="touch">${icon('thermometer')}<span>${th('stoveTouch')}</span></button>
+    ${stoveSceneHtml({ withCabbage: true, handTool: toolNow() })}
     ${note(icon('info') + ' ' + th('stoveNote'), 'plain')}
     ${panelFooter()}`;
 
@@ -159,35 +170,20 @@ const renderStove = (card: HTMLElement, env: PanelEnv): Cleanup => {
     return `
       ${emptyState('flame', th('stoveEmpty'))}
       <div class="ix-counter">
-        ${stoveSceneHtml(false)}
-        ${
-          canAdd
-            ? `<button type="button" class="ix-cabbage-token" data-action="add" data-focus="add" aria-label="${escapeHtml(t('stoveAddCabbage'))}">
-                 <span class="ix-cabbage-art" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-               </button>`
-            : ''
-        }
+        ${stoveSceneHtml({ withCabbage: false })}
+        ${canAdd ? cabbageTokenHtml() : ''}
       </div>
       ${canAdd ? `<p class="hint-line">${icon('info')} ${th('ixStoveAddHint')}</p>` : ''}
-      ${canAdd ? `<button type="button" class="btn btn-primary btn-block" data-action="add">${icon('cabbage')}<span>${th('stoveAddCabbage')}</span></button>` : ''}
       ${note(icon('info') + ' ' + th('stoveNote'), 'plain')}
       ${panelFooter()}`;
   };
 
   const boilHtml = (): string => `
-    ${stoveSceneHtml(true)}
+    ${stoveSceneHtml({ withCabbage: true, handTool: toolNow() })}
     <p class="hint-line" id="ix-stove-hint">${icon('info')} ${th('ixStoveHint')}</p>
     <section class="panel-section">
       <h3 class="panel-section-title"><span class="section-title-row">${icon('flame')} <span>${escapeHtml(t('stoveHeat'))}</span></span></h3>
       ${heatDialHtml(heat)}
-      <div class="segmented segmented-4" role="group" aria-label="${escapeHtml(t('stoveHeat'))}">
-        ${HEAT_LEVELS.map((level) => {
-          const active = heat === level;
-          return `<button type="button" class="seg-btn ix-heat-level${active ? ' is-active' : ''}${level === 'high' ? ' seg-risky' : ''}" data-action="heat" data-level="${level}" data-focus="heat-${level}" aria-pressed="${active}">
-            ${icon(level === 'off' ? 'x' : 'flame')}<span>${th(HEAT_LABEL_KEY[level])}</span>
-          </button>`;
-        }).join('')}
-      </div>
     </section>
     <div class="gauge ix-gauge">
       <div class="gauge-top">
@@ -206,22 +202,36 @@ const renderStove = (card: HTMLElement, env: PanelEnv): Cleanup => {
       </div>
       <p class="gauge-caption" data-ref="progress-caption"></p>
     </div>
-    <button type="button" class="btn btn-secondary btn-block" data-action="touch">${icon('thermometer')}<span>${th('stoveTouch')}</span></button>
     ${note(icon('info') + ' ' + th('stoveNote'), 'plain')}
     ${panelFooter()}`;
+
+  /** State-driven scene/static visuals + hand-vs-cloth glyph; no rebuilds while dragging. */
+  const syncScene = (): void => {
+    if (stopped) return;
+    const scene = live.querySelector<HTMLElement>('.ix-stove-scene');
+    if (!scene) return;
+    const tool = toolNow();
+    const hand = scene.querySelector<HTMLElement>('.ix-hand-token');
+    if (hand) hand.dataset.tool = tool;
+    if (phase !== 'boil') {
+      scene.dataset.heat = 'off';
+      scene.dataset.boil = 'off';
+      return;
+    }
+    const temp = sim.temp;
+    scene.dataset.heat = heat;
+    scene.dataset.boil = temp > 100 ? 'overheat' : temp >= 85 ? 'boil' : temp >= 55 ? 'simmer' : 'off';
+  };
 
   /** Updates live readouts/classes in place so an active knob drag is never destroyed. */
   const syncBoil = (): void => {
     if (stopped || phase !== 'boil') return;
-    const scene = live.querySelector<HTMLElement>('[data-ref="scene"]');
-    if (!scene) return;
+    syncScene();
     const temp = sim.temp;
     const zone: keyof typeof BOIL_ZONE_KEY | 'boilover' = sim.status === 'done' ? 'optimal' : sim.status;
     const zoneKey = zone === 'boilover' ? 'stoveZoneOver' : BOIL_ZONE_KEY[zone];
     const zoneTone = zone === 'boilover' ? 'warn' : BOIL_TONE[zone];
     const hot = zone === 'overheat' || zone === 'boilover';
-    scene.dataset.heat = heat;
-    scene.dataset.boil = temp > 100 ? 'overheat' : temp >= 85 ? 'boil' : temp >= 55 ? 'simmer' : 'off';
 
     const gaugeNum = live.querySelector<HTMLElement>('[data-ref="gauge-num"]');
     if (gaugeNum) gaugeNum.textContent = num(temp, 0);
@@ -258,22 +268,22 @@ const renderStove = (card: HTMLElement, env: PanelEnv): Cleanup => {
 
     const idx = HEAT_LEVELS.indexOf(heat);
     const ratio = idx < 0 ? 0 : idx / (HEAT_LEVELS.length - 1);
+    const pos = dragProgress ?? ratio;
     const knob = live.querySelector<HTMLElement>('[data-ref="dial-knob"]');
-    if (knob) knob.style.left = `${ratio * 100}%`;
+    if (knob) knob.style.left = `${(pos * 100).toFixed(2)}%`;
     const dialFill = live.querySelector<HTMLElement>('[data-ref="dial-fill"]');
-    if (dialFill) dialFill.style.width = `${ratio * 100}%`;
+    if (dialFill) dialFill.style.width = `${(pos * 100).toFixed(2)}%`;
     const dial = live.querySelector<HTMLElement>('.ix-heat-dial');
-    if (dial) dial.setAttribute('aria-label', `${t('stoveHeat')}: ${t(HEAT_LABEL_KEY[heat])}`);
-    live.querySelectorAll<HTMLElement>('.ix-heat-level').forEach((btn) => {
-      const active = btn.dataset.level === heat;
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-pressed', String(active));
-    });
+    if (dial) {
+      dial.dataset.heat = heat;
+      dial.setAttribute('aria-label', `${t('stoveHeat')}: ${t(HEAT_LABEL_KEY[heat])}`);
+    }
   };
 
   const rebuild = (next: 'ready' | 'empty' | 'boil'): void => {
     const prevKey = activeFocusKey(live);
     live.innerHTML = next === 'ready' ? readyHtml() : next === 'empty' ? emptyHtml() : boilHtml();
+    syncScene();
     syncBoil();
     if (prevKey) {
       restoreFocusKey(live, prevKey);
@@ -293,6 +303,7 @@ const renderStove = (card: HTMLElement, env: PanelEnv): Cleanup => {
       return;
     }
     if (next === 'boil') syncBoil();
+    else syncScene();
   };
 
   const stopLoop = (): void => {
@@ -356,48 +367,104 @@ const renderStove = (card: HTMLElement, env: PanelEnv): Cleanup => {
     }
   };
 
-  /** Snaps the dial knob to the nearest of off/low/medium/high while dragging. */
-  const knobDrag = bindDrag(live, '.ix-heat-dial', {
+  const touchPot = (): void => {
+    if (stopped) return;
+    const temp = store.state.room1.potTemp;
+    const res = store.touchPot();
+    if (!res.ok) return; // incident card takes over
+    env.toast(
+      t(store.state.hand === 'cloth' && temp > 55 ? 'toastClothSafe' : 'toastPotCool'),
+      'good',
+    );
+  };
+
+  const setPotReady = (over: boolean): void => {
+    live.querySelector('.ix-pot')?.classList.toggle('is-drop-ready', over);
+  };
+
+  /** Knob: drag along the track; the knob follows the pointer and snaps to a level on release. */
+  const knobDrag = bindDrag(live, '.ix-dial-track', {
     axis: 'x',
-    threshold: 6,
+    threshold: 4,
     onStart: () => {
       dragStartHeat = heat;
-      live.querySelector('.ix-heat-dial')?.classList.add('is-adjusting');
+      dragProgress = null;
     },
     onMove: (info) => {
-      if (!info.moved || phase !== 'boil') return;
+      if (stopped || phase !== 'boil' || !info.moved) return;
+      dragProgress = info.progress;
       heat = levelAtProgress(info.progress);
       if (heat !== 'off') startLoop();
       syncBoil();
     },
     onEnd: (info) => {
-      live.querySelector('.ix-heat-dial')?.classList.remove('is-adjusting');
-      if (phase !== 'boil' || !info.moved) return;
-      suppressActionsUntil = performance.now() + 220;
+      dragProgress = null;
+      if (stopped || phase !== 'boil') return;
+      if (!info.moved) {
+        syncBoil();
+        return;
+      }
       heat = info.cancelled ? dragStartHeat : levelAtProgress(info.progress);
       if (heat !== 'off') startLoop();
       syncBoil();
     },
   });
 
-  /** Drag the chopped cabbage pile onto the pot (tap is handled by its click action). */
+  /** Drag the chopped cabbage onto the pot; anything else returns it silently. */
   const cabbageDrag = bindDrag(live, '.ix-cabbage-token', {
     axis: 'x',
     threshold: 6,
     onMove: (info) => {
-      if (!info.moved || phase !== 'empty') return;
-      info.el.style.transform = `translate(${info.dx}px, ${info.dy}px) rotate(-4deg)`;
-      const over = !!dropTargetAt(info.event, '[data-drop="pot"]');
-      live.querySelector('.ix-stove-scene')?.classList.toggle('is-drop-ready', over);
+      if (stopped || phase !== 'empty' || !info.moved) return;
+      info.el.style.transform = `translate(${info.dx}px, ${info.dy}px) scale(1.05) rotate(-4deg)`;
+      setPotReady(!!targetAt(info, '[data-drop="pot"]'));
     },
     onEnd: (info) => {
       info.el.style.transform = '';
-      live.querySelector('.ix-stove-scene')?.classList.remove('is-drop-ready');
-      if (stopped || info.cancelled || !info.moved || phase !== 'empty') return;
-      suppressActionsUntil = performance.now() + 220;
-      if (dropTargetAt(info.event, '[data-drop="pot"]')) addCabbage();
+      setPotReady(false);
+      if (stopped || phase !== 'empty' || info.cancelled || !info.moved) return;
+      if (targetAt(info, '[data-drop="pot"]')) addCabbage();
     },
   });
+
+  /** Drag the hand/cloth onto the pot to touch it; dropping elsewhere does nothing. */
+  const handDrag = bindDrag(live, '.ix-hand-token', {
+    axis: 'x',
+    threshold: 6,
+    onMove: (info) => {
+      if (stopped || (phase !== 'boil' && phase !== 'ready') || !info.moved) return;
+      info.el.style.transform = `translate(${info.dx}px, ${info.dy}px) scale(1.06) rotate(-3deg)`;
+      setPotReady(!!targetAt(info, '[data-drop="pot"]'));
+    },
+    onEnd: (info) => {
+      info.el.style.transform = '';
+      setPotReady(false);
+      if (stopped || (phase !== 'boil' && phase !== 'ready') || info.cancelled || !info.moved) return;
+      if (targetAt(info, '[data-drop="pot"]')) touchPot();
+    },
+  });
+
+  const onDialKeyDown = (event: KeyboardEvent): void => {
+    if (stopped || phase !== 'boil') return;
+    const target = event.target;
+    const dial = target instanceof Element ? target.closest('.ix-heat-dial') : null;
+    if (!dial || !live.contains(dial)) return;
+    const idx = HEAT_LEVELS.indexOf(heat);
+    let nextIdx: number | null = null;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowUp') nextIdx = Math.min(HEAT_LEVELS.length - 1, idx + 1);
+    else if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') nextIdx = Math.max(0, idx - 1);
+    else if (event.key === 'Home') nextIdx = 0;
+    else if (event.key === 'End') nextIdx = HEAT_LEVELS.length - 1;
+    if (nextIdx === null) return;
+    event.preventDefault();
+    const next = HEAT_LEVELS[nextIdx] ?? 'off';
+    if (next === heat) return;
+    heat = next;
+    dragProgress = null;
+    if (heat !== 'off') startLoop();
+    syncBoil();
+  };
+  live.addEventListener('keydown', onDialKeyDown);
 
   const unsub = store.subscribe((_state, event) => {
     if (event.type !== 'change' && event.type !== 'tick') return;
@@ -405,37 +472,14 @@ const renderStove = (card: HTMLElement, env: PanelEnv): Cleanup => {
     renderOrSync();
   });
 
-  onAction(live, (action, el) => {
-    if (stopped || performance.now() < suppressActionsUntil) return;
+  onAction(live, (action, _el, event) => {
+    if (stopped || !isKeyboardClick(event)) return;
     if (action === 'add') {
       addCabbage();
       return;
     }
-    if (action === 'heat') {
-      const level = el.getAttribute('data-level');
-      if (level === 'off' || level === 'low' || level === 'medium' || level === 'high') {
-        heat = level;
-        if (level !== 'off') startLoop();
-        syncBoil();
-      }
-      return;
-    }
-    if (action === 'cycle-heat') {
-      if (phase !== 'boil') return;
-      const next = HEAT_LEVELS[(HEAT_LEVELS.indexOf(heat) + 1) % HEAT_LEVELS.length] ?? 'off';
-      heat = next;
-      if (next !== 'off') startLoop();
-      syncBoil();
-      return;
-    }
     if (action === 'touch') {
-      const temp = store.state.room1.potTemp;
-      const res = store.touchPot();
-      if (!res.ok) return; // incident card takes over
-      env.toast(
-        t(store.state.hand === 'cloth' && temp > 55 ? 'toastClothSafe' : 'toastPotCool'),
-        'good',
-      );
+      touchPot();
     }
   });
 
@@ -446,8 +490,10 @@ const renderStove = (card: HTMLElement, env: PanelEnv): Cleanup => {
     stopped = true;
     stopLoop();
     unsub();
+    live.removeEventListener('keydown', onDialKeyDown);
     knobDrag();
     cabbageDrag();
+    handDrag();
   };
 };
 
@@ -467,11 +513,11 @@ const BOTTLE_LABEL_KEY: Record<BottleKind, UiKey> = {
   hcl: 'wasteAddHcl',
 };
 
-const bottleHtml = (kind: BottleKind): string => {
+const bottleHtml = (kind: BottleKind, enabled: boolean): string => {
   const focus = kind === 'indicator' ? 'apply' : kind;
   const tag = kind === 'indicator' ? icon('drop') : kind === 'naoh' ? 'NaOH' : 'HCl';
   return `
-    <button type="button" class="ix-bottle ix-bottle-${kind}" data-action="${BOTTLE_ACTION[kind]}" data-focus="${focus}" aria-label="${escapeHtml(t(BOTTLE_LABEL_KEY[kind]))}"${kind === 'indicator' ? '' : ' disabled'}>
+    <button type="button" class="ix-bottle ix-bottle-${kind}" data-action="${BOTTLE_ACTION[kind]}" data-focus="${focus}" aria-label="${escapeHtml(t(BOTTLE_LABEL_KEY[kind]))}"${enabled ? '' : ' disabled'}>
       <span class="ix-bottle-art" aria-hidden="true">
         <span class="ix-bottle-dropper"></span>
         <span class="ix-bottle-cap"></span>
@@ -481,34 +527,37 @@ const bottleHtml = (kind: BottleKind): string => {
           <span class="ix-bottle-tag">${tag}</span>
         </span>
       </span>
+      <span class="ix-pour" aria-hidden="true"><i></i><i></i><i></i></span>
     </button>`;
 };
 
-const wasteStageHtml = (): string => `
-  <div class="ix-waste-stage" data-ref="waste-stage" data-applied="false" data-neutral="false">
+const wasteStageHtml = (applied: boolean): string => `
+  <div class="ix-waste-stage" data-ref="waste-stage" data-applied="${applied}">
     <div class="ix-waste-bench">
       <div class="ix-waste-rack" role="group" aria-label="${escapeHtml(t('wasteTitle'))}">
-        ${bottleHtml('indicator')}
-        ${bottleHtml('naoh')}
-        ${bottleHtml('hcl')}
+        ${bottleHtml('indicator', !applied)}
+        ${bottleHtml('naoh', applied)}
+        ${bottleHtml('hcl', applied)}
       </div>
       <div class="ix-waste-floor">
-        <button type="button" class="ix-beaker-btn" data-action="beaker" data-focus="beaker" aria-label="${escapeHtml(t('ixWasteDisposeHint'))}">
+        <button type="button" class="ix-beaker-btn" data-action="beaker" data-focus="beaker" data-drop="beaker" aria-label="${escapeHtml(t('ixWasteDisposeHint'))}">
           <span class="lab-beaker ix-waste-beaker" aria-hidden="true">
             <span class="lab-beaker-liquid" data-ref="beaker-liquid"></span>
             <span class="lab-beaker-shine"></span>
           </span>
-          <span class="ix-beaker-drip" aria-hidden="true"><i></i><i></i></span>
         </button>
-        <span class="ix-drag-arrow" aria-hidden="true">${icon('right')}</span>
-        <button type="button" class="ix-sink-btn" data-action="dispose" data-focus="dispose" data-drop="sink" aria-label="${escapeHtml(t('wasteDispose'))}" disabled>
+        <div class="ix-sink" data-drop="sink">
           <span class="ix-sink-art" aria-hidden="true">
             <span class="ix-sink-basin"></span>
             <span class="ix-sink-faucet"></span>
             <span class="ix-sink-puddle"></span>
           </span>
           <span class="ix-sink-label">${th('wasteDispose')}</span>
-        </button>
+        </div>
+        <div class="ix-taste-target" data-drop="taste" data-show="post"${applied ? '' : ' hidden'}>
+          <span class="ix-mouth-art" aria-hidden="true"><span class="ix-tongue"></span></span>
+          <span class="ix-taste-label">${icon('alert')} ${th('wasteTaste')}</span>
+        </div>
       </div>
     </div>
     <div class="beaker-readout">
@@ -532,9 +581,6 @@ const renderWaste = (card: HTMLElement, env: PanelEnv): Cleanup => {
   type Phase = 'locked' | 'disposed' | 'active';
   let phase: Phase | null = null;
   let stopped = false;
-  let pendingDrip: BottleKind | null = null;
-  let suppressActionsUntil = 0;
-  let ghost: HTMLElement | null = null;
 
   const lockedHtml = (): string => `${emptyState('flask', th('wasteNeedExtract'))}${panelFooter()}`;
 
@@ -546,31 +592,30 @@ const renderWaste = (card: HTMLElement, env: PanelEnv): Cleanup => {
     ${formulaChip(icon('sparkles') + escapeHtml(t('wasteEq')))}
     ${panelFooter()}`;
 
-  const activeHtml = (): string => `
-    ${wasteStageHtml()}
-    ${formulaChip(icon('sparkles') + escapeHtml(t('wasteEq')))}
-    <div data-show="pre">
-      <button type="button" class="btn btn-primary btn-block" data-action="apply">${icon('drop')}<span>${th('wasteApply')}</span></button>
-      <p class="hint-line">${icon('info')} ${th('ixWasteIndicatorHint')}</p>
-      ${note(icon('info') + ' ' + th('wasteIndicatorHint'), 'plain')}
-    </div>
-    <div data-show="post" hidden>
-      <p class="panel-note" data-ref="status-note"></p>
-      <div class="drop-row">
-        <button type="button" class="btn btn-secondary" data-action="naoh">${icon('drop')}<span>${th('wasteAddNaoh')}</span></button>
-        <button type="button" class="btn btn-secondary" data-action="hcl">${icon('drop')}<span>${th('wasteAddHcl')}</span></button>
+  const activeHtml = (): string => {
+    const r1 = store.state.room1;
+    const applied = r1.indicatorApplied && r1.indicatorColorKey !== null;
+    return `
+      ${wasteStageHtml(applied)}
+      ${formulaChip(icon('sparkles') + escapeHtml(t('wasteEq')))}
+      <div data-show="pre"${applied ? ' hidden' : ''}>
+        <p class="hint-line">${icon('info')} ${th('ixWasteIndicatorHint')}</p>
+        ${note(icon('info') + ' ' + th('wasteIndicatorHint'), 'plain')}
       </div>
-      <p class="hint-line">${icon('info')} ${th('wasteDropHint')} <strong class="inline-strong">${th('wasteTarget')}</strong></p>
-      <p class="hint-line">${icon('info')} ${th('ixWasteDisposeHint')}</p>
-      <button type="button" class="btn btn-secondary btn-block" data-ref="dispose-btn" data-action="dispose">${icon('sink')}<span>${th('wasteDispose')}</span></button>
-      <div class="risk-box">
-        <p class="risk-title">${icon('alert')} ${th('riskyChoices')}</p>
-        <button type="button" class="btn btn-danger-ghost btn-block" data-action="taste" data-focus="taste">${icon('alert')}<span>${th('wasteTaste')}</span></button>
+      <div data-show="post"${applied ? '' : ' hidden'}>
+        <p class="panel-note" data-ref="status-note"></p>
+        <p class="hint-line">${icon('info')} ${th('ixWasteReagentHint')}</p>
+        <p class="hint-line">${icon('info')} ${th('wasteDropHint')} <strong class="inline-strong">${th('wasteTarget')}</strong></p>
+        <p class="hint-line">${icon('info')} ${th('ixWasteDisposeHint')}</p>
+        <div class="risk-box">
+          <p class="risk-title">${icon('alert')} ${th('riskyChoices')}</p>
+          <p class="hint-line">${icon('alert')} ${th('ixWasteTasteHint')}</p>
+        </div>
       </div>
-    </div>
-    ${panelFooter()}`;
+      ${panelFooter()}`;
+  };
 
-  /** Syncs the static beaker/bottle/sink scene from the store without rebuilding DOM. */
+  /** Syncs the static bottle/beaker/target scene from the store without rebuilding DOM. */
   const syncActive = (): void => {
     if (stopped || phase !== 'active') return;
     const r1 = store.state.room1;
@@ -580,7 +625,6 @@ const renderWaste = (card: HTMLElement, env: PanelEnv): Cleanup => {
     const applied = r1.indicatorApplied && key !== null;
     const neutral = isNeutral(r1.ph);
     stage.dataset.applied = String(applied);
-    stage.dataset.neutral = String(neutral);
 
     const liquid = applied && key !== null ? INDICATOR_STYLE[key].liquid : '#EDE4D2';
     const beakerLiquid = stage.querySelector<HTMLElement>('[data-ref="beaker-liquid"]');
@@ -601,8 +645,6 @@ const renderWaste = (card: HTMLElement, env: PanelEnv): Cleanup => {
     if (indicator) indicator.disabled = applied || r1.wasteDisposed;
     if (naoh) naoh.disabled = !applied || r1.wasteDisposed;
     if (hcl) hcl.disabled = !applied || r1.wasteDisposed;
-    const sink = stage.querySelector<HTMLButtonElement>('.ix-sink-btn');
-    if (sink) sink.disabled = !applied || r1.wasteDisposed;
 
     live.querySelectorAll<HTMLElement>('[data-show]').forEach((el) => {
       el.hidden = el.dataset.show === 'pre' ? applied : !applied;
@@ -613,19 +655,6 @@ const renderWaste = (card: HTMLElement, env: PanelEnv): Cleanup => {
       const statusTone = neutral ? 'good' : r1.ph < 6.5 ? 'info' : 'warn';
       statusNote.className = `panel-note panel-note-${statusTone}`;
       statusNote.innerHTML = `${icon(neutral ? 'check' : 'info')} ${th(statusKey)}`;
-    }
-    const disposeBtn = live.querySelector<HTMLElement>('[data-ref="dispose-btn"]');
-    if (disposeBtn) {
-      disposeBtn.classList.toggle('btn-primary', neutral);
-      disposeBtn.classList.toggle('btn-secondary', !neutral);
-    }
-
-    if (pendingDrip) {
-      stage.dataset.drip = pendingDrip;
-      pendingDrip = null;
-      stage.classList.remove('is-dripping');
-      void stage.offsetWidth; // restart the one-shot drip animation
-      stage.classList.add('is-dripping');
     }
   };
 
@@ -640,7 +669,6 @@ const renderWaste = (card: HTMLElement, env: PanelEnv): Cleanup => {
 
   const doApply = (): void => {
     if (stopped) return;
-    pendingDrip = 'indicator';
     const res = store.applyIndicator();
     syncActive();
     if (res.ok) env.open({ kind: 'process', processId: 'indicator' });
@@ -648,7 +676,6 @@ const renderWaste = (card: HTMLElement, env: PanelEnv): Cleanup => {
 
   const doDrop = (reagent: 'naoh' | 'hcl'): void => {
     if (stopped) return;
-    pendingDrip = reagent;
     const wasNeutralized = store.state.room1.neutralized;
     const res = store.addNeutraliserDrop(reagent);
     syncActive();
@@ -667,67 +694,58 @@ const renderWaste = (card: HTMLElement, env: PanelEnv): Cleanup => {
     renderOrSync();
   };
 
-  const ensureGhost = (): HTMLElement => {
-    if (ghost && ghost.isConnected) return ghost;
-    const r1 = store.state.room1;
-    const key = r1.indicatorColorKey;
-    const liquid = r1.indicatorApplied && key !== null ? INDICATOR_STYLE[key].liquid : '#EDE4D2';
-    const g = document.createElement('span');
-    g.className = 'ix-beaker-ghost';
-    g.setAttribute('aria-hidden', 'true');
-    g.innerHTML = `<span class="lab-beaker ix-waste-beaker"><span class="lab-beaker-liquid" style="background:${liquid}"></span><span class="lab-beaker-shine"></span></span>`;
-    document.body.append(g);
-    ghost = g;
-    return g;
-  };
-
-  const removeGhost = (): void => {
-    ghost?.remove();
-    ghost = null;
-  };
-
-  /** Swipe/tap a bottle: indicator drips into the beaker; NaOH/HCl add one drop. */
-  const bottleGesture = (
-    selector: string,
-    run: () => void,
-    require: (info: DragInfo) => boolean = () => true,
-  ): (() => void) =>
-    bindDrag(live, selector, {
+  /** Drag a bottle onto the beaker; a pour stream shows only while it is held over the beaker. */
+  const bindBottle = (kind: BottleKind, run: () => void): Cleanup =>
+    bindDrag(live, `.ix-bottle-${kind}`, {
       axis: 'y',
-      threshold: 10,
+      threshold: 6,
+      onMove: (info) => {
+        if (stopped || phase !== 'active' || !info.moved) return;
+        info.el.style.transform = `translate(${info.dx}px, ${info.dy}px) scale(1.06) rotate(-4deg)`;
+        const beaker = live.querySelector('.ix-beaker-btn');
+        const over = !!targetAt(info, '[data-drop="beaker"]');
+        beaker?.classList.toggle('is-drop-ready', over);
+        info.el.classList.toggle('is-pouring', over);
+      },
       onEnd: (info) => {
-        if (stopped || info.cancelled || !info.moved || info.distance < 24 || !require(info)) return;
-        suppressActionsUntil = performance.now() + 220;
-        run();
+        info.el.style.transform = '';
+        info.el.classList.remove('is-pouring');
+        live.querySelector('.ix-beaker-btn')?.classList.remove('is-drop-ready');
+        if (stopped || phase !== 'active' || info.cancelled || !info.moved) return;
+        if (targetAt(info, '[data-drop="beaker"]')) run();
       },
     });
 
-  const indicatorSwipe = bottleGesture('.ix-bottle-indicator', doApply, (info) => info.dy > 0);
-  const naohSwipe = bottleGesture('.ix-bottle-naoh', () => doDrop('naoh'));
-  const hclSwipe = bottleGesture('.ix-bottle-hcl', () => doDrop('hcl'));
+  const indicatorDrag = bindBottle('indicator', doApply);
+  const naohDrag = bindBottle('naoh', () => doDrop('naoh'));
+  const hclDrag = bindBottle('hcl', () => doDrop('hcl'));
 
-  /** Drag the beaker to the sink (a pointer-transparent ghost follows so dropTargetAt sees the sink). */
+  /** Drag the beaker onto the sink (dispose) or the risk mouth (taste incident). */
   const beakerDrag = bindDrag(live, '.ix-beaker-btn', {
     axis: 'x',
     threshold: 6,
     onMove: (info) => {
-      if (!info.moved || phase !== 'active') return;
-      const g = ensureGhost();
-      g.style.left = `${info.event.clientX}px`;
-      g.style.top = `${info.event.clientY}px`;
-      const sink = live.querySelector<HTMLButtonElement>('.ix-sink-btn');
-      const over = !!sink && !sink.disabled && !!dropTargetAt(info.event, '[data-drop="sink"]');
-      sink?.classList.toggle('is-drop-ready', over);
+      if (stopped || phase !== 'active' || !info.moved) return;
+      info.el.style.transform = `translate(${info.dx}px, ${info.dy}px) scale(1.05)`;
+      const stage = live.querySelector<HTMLElement>('[data-ref="waste-stage"]');
+      if (!stage) return;
+      const applied = stage.dataset.applied === 'true';
+      const sink = stage.querySelector('.ix-sink');
+      const taste = stage.querySelector('.ix-taste-target');
+      sink?.classList.toggle('is-drop-ready', applied && !!targetAt(info, '[data-drop="sink"]'));
+      taste?.classList.toggle('is-drop-ready', applied && !!targetAt(info, '[data-drop="taste"]'));
     },
     onEnd: (info) => {
-      removeGhost();
-      const sink = live.querySelector<HTMLButtonElement>('.ix-sink-btn');
-      sink?.classList.remove('is-drop-ready');
-      if (stopped || info.cancelled || !info.moved) return;
-      if (!sink || sink.disabled) return;
-      if (!dropTargetAt(info.event, '[data-drop="sink"]')) return;
-      suppressActionsUntil = performance.now() + 220;
-      doDispose();
+      info.el.style.transform = '';
+      const stage = live.querySelector<HTMLElement>('[data-ref="waste-stage"]');
+      stage?.querySelectorAll('.is-drop-ready').forEach((n) => n.classList.remove('is-drop-ready'));
+      if (stopped || phase !== 'active' || info.cancelled || !info.moved) return;
+      if (stage?.dataset.applied !== 'true') return;
+      if (targetAt(info, '[data-drop="sink"]')) {
+        doDispose();
+        return;
+      }
+      if (targetAt(info, '[data-drop="taste"]')) store.tasteWaste();
     },
   });
 
@@ -740,27 +758,28 @@ const renderWaste = (card: HTMLElement, env: PanelEnv): Cleanup => {
     else if (next === 'active') syncActive();
   });
 
-  onAction(live, (action) => {
-    if (stopped || performance.now() < suppressActionsUntil) return;
+  onAction(live, (action, _el, event) => {
+    if (stopped || !isKeyboardClick(event) || phase !== 'active') return;
     if (action === 'apply') {
-      doApply();
+      if (!store.state.room1.indicatorApplied) doApply();
       return;
     }
     if (action === 'naoh' || action === 'hcl') {
       doDrop(action);
       return;
     }
-    if (action === 'dispose') {
-      doDispose();
-      return;
-    }
     if (action === 'beaker') {
-      const applied = store.state.room1.indicatorApplied;
-      env.toast(t(applied ? 'ixWasteDisposeHint' : 'ixWasteIndicatorHint'), 'info');
-      return;
-    }
-    if (action === 'taste') {
-      store.tasteWaste();
+      const r1 = store.state.room1;
+      const applied = r1.indicatorApplied && r1.indicatorColorKey !== null;
+      if (!applied) {
+        env.toast(t('ixWasteIndicatorHint'), 'info');
+        return;
+      }
+      if (!r1.neutralized || !isNeutral(r1.ph)) {
+        env.toast(t(r1.ph < 6.5 ? 'wasteOutAcid' : 'wasteOutBase'), 'info');
+        return;
+      }
+      doDispose();
     }
   });
 
@@ -769,11 +788,10 @@ const renderWaste = (card: HTMLElement, env: PanelEnv): Cleanup => {
   return () => {
     stopped = true;
     unsub();
-    indicatorSwipe();
-    naohSwipe();
-    hclSwipe();
+    indicatorDrag();
+    naohDrag();
+    hclDrag();
     beakerDrag();
-    removeGhost();
   };
 };
 
@@ -797,7 +815,6 @@ const renderBoard = (card: HTMLElement, env: PanelEnv): Cleanup => {
   let cuts = 0;
   let cutting = false;
   let stopped = false;
-  let suppressActionsUntil = 0;
 
   const canCut = (): boolean => {
     const s = store.state;
@@ -849,15 +866,6 @@ const renderBoard = (card: HTMLElement, env: PanelEnv): Cleanup => {
     if (fill) fill.style.width = `${(cuts / CUTS_NEEDED) * 100}%`;
   };
 
-  const playSwipeAnim = (): void => {
-    const stage = live.querySelector<HTMLElement>('.ix-board-stage');
-    if (!stage) return;
-    if (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    stage.classList.remove('is-chopping');
-    void stage.offsetWidth;
-    stage.classList.add('is-chopping');
-  };
-
   const render = (): void => {
     if (stopped) return;
     const active = canCut();
@@ -880,7 +888,6 @@ const renderBoard = (card: HTMLElement, env: PanelEnv): Cleanup => {
     }
     cuts = Math.min(CUTS_NEEDED, cuts + 1);
     updateCuts();
-    playSwipeAnim();
     if (cuts < CUTS_NEEDED) return;
     cutting = true;
     const res = store.cutCabbage();
@@ -894,7 +901,7 @@ const renderBoard = (card: HTMLElement, env: PanelEnv): Cleanup => {
     render();
   };
 
-  /** Horizontal swipe across the board (or tap/Enter/Space via the click action). */
+  /** Horizontal swipe of the knife across the cabbage; the knife follows the pointer, then snaps back. */
   const stageDrag = bindDrag(live, '.ix-board-stage', {
     axis: 'x',
     threshold: 8,
@@ -902,7 +909,6 @@ const renderBoard = (card: HTMLElement, env: PanelEnv): Cleanup => {
       if (stopped || cutting || !info.moved) return;
       const stage = live.querySelector<HTMLElement>('.ix-board-stage');
       if (!stage) return;
-      stage.classList.remove('is-chopping');
       const width = Math.max(1, stage.getBoundingClientRect().width);
       const offset = Math.max(-width * 0.3, Math.min(width * 0.3, info.dx));
       stage.style.setProperty('--knife-x', `${offset.toFixed(1)}px`);
@@ -913,14 +919,12 @@ const renderBoard = (card: HTMLElement, env: PanelEnv): Cleanup => {
       if (stopped || cutting || info.cancelled || !info.moved) return;
       const horizontal = Math.abs(info.dx) >= Math.abs(info.dy);
       if (!horizontal || info.distance < 26) return;
-      suppressActionsUntil = performance.now() + 220;
       chop();
     },
   });
 
-  onAction(live, (action) => {
-    if (stopped || cutting || action !== 'chop') return;
-    if (performance.now() < suppressActionsUntil) return;
+  onAction(live, (action, _el, event) => {
+    if (stopped || cutting || action !== 'chop' || !isKeyboardClick(event)) return;
     chop();
   });
 
