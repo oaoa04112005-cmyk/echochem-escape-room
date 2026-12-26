@@ -1015,7 +1015,7 @@ export class App {
     meta.textContent = m.error ? `${who} · ${t('tutorErrorLabel')}` : who;
     const bubble = document.createElement('p');
     bubble.className = 'chat-bubble';
-    bubble.textContent = m.truncated ? `${m.content}\n\n${t('tutorTruncatedNote')}` : m.content;
+    bubble.textContent = m.content;
     row.append(meta, bubble);
     return row;
   }
