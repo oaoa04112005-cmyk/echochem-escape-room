@@ -31,7 +31,7 @@ export const askTutor = async (
   options: AskTutorOptions = {},
 ): Promise<TutorReply> => {
   const fetchImpl = options.fetchImpl ?? fetch;
-  const timeoutMs = options.timeoutMs ?? 12_000;
+  const timeoutMs = options.timeoutMs ?? 22_000;
   const clean = message.trim().slice(0, 300);
   const level = store.nextTutorLevel();
   const simplify = isConfusedMessage(clean);
@@ -53,12 +53,23 @@ export const askTutor = async (
       }),
       signal: controller.signal,
     });
-    if (!res.ok) throw new Error(`mizou_http_${res.status}`);
+    if (!res.ok) {
+      let errCode = '';
+      try {
+        const body = (await res.json()) as { error?: unknown };
+        if (typeof body.error === 'string') errCode = body.error;
+      } catch {
+        errCode = '';
+      }
+      throw new Error(errCode ? `mizou_http_${res.status}_${errCode}` : `mizou_http_${res.status}`);
+    }
     const data = (await res.json()) as { reply?: unknown };
     if (typeof data.reply !== 'string' || data.reply.trim().length === 0) throw new Error('mizou_empty');
     return { text: data.reply.trim().slice(0, 1500), fallback: false, level };
-  } catch {
-    const hint = getFallbackHint(store.state, level, simplify);
+  } catch (err) {
+    const reason = err instanceof Error ? `${err.name}: ${err.message}` : 'unknown_error';
+    console.warn('[tutor] Falling back to local hint:', reason);
+    const hint = getFallbackHint(store.state, level, clean);
     return { text: hintDisplayText(hint.text, store.state.lang as Lang), fallback: true, level };
   } finally {
     clearTimeout(timer);

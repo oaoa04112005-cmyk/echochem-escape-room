@@ -6,7 +6,7 @@ import {
   C, mat, uniqMat, retint, glow, rbox, cyl, sph, cap, tor, plane, grp, checkerTexture, signMat, softDot, createSteam, col,
 } from './kit';
 import { buildShell, addRug, addPendant, addPlant, addJar, addCrate, addShelf, addClock, buildDoor } from './props';
-import { buildMizou } from './characters';
+import { buildMizou, CHOP_TIMING } from './characters';
 import { tag, type RoomModule } from './room';
 
 const indicatorHex = (key: IndicatorKey): number => parseInt(INDICATOR_STYLE[key].liquid.slice(1), 16);
@@ -108,14 +108,95 @@ export function buildRoom1(): RoomModule {
   tag(whole, 'cabbage');
 
   // cutting board + knife + chopped bowl (x ≈ −2.3)
+  const BOARD_Y = 0.063;
   const boardG = grp(root, -2.3, TOP, -3.76);
   rbox(boardG, mat(C.woodLight, { rough: 0.6 }), [0.72, 0.05, 0.46], [0, 0.025, 0], 0.03, { cast: true });
   rbox(boardG, mat(C.woodLight, { rough: 0.6 }), [0.2, 0.05, 0.14], [0.43, 0.025, -0.05], 0.03);
   rbox(boardG, mat(C.woodPale, { rough: 0.6 }), [0.52, 0.014, 0.31], [0, 0.056, 0], 0.012);
-  const knife = grp(boardG, 0.26, 0.08, -0.07);
-  knife.rotation.y = 0.36;
-  rbox(knife, mat(C.steel, { rough: 0.22, metal: 0.7 }), [0.36, 0.022, 0.085], [-0.12, 0, 0], 0.012);
-  rbox(knife, mat(C.ink, { rough: 0.5 }), [0.16, 0.036, 0.055], [0.13, 0.004, 0], 0.02);
+
+  const knifeRestPos = { x: 0.26, y: 0.08, z: -0.07 };
+  const knifeRestRY = 0.36;
+  const knifePivot = grp(boardG, knifeRestPos.x, knifeRestPos.y, knifeRestPos.z);
+  knifePivot.rotation.y = knifeRestRY;
+  const knife = grp(knifePivot, 0, 0, 0);
+  rbox(knife, mat(C.steel, { rough: 0.22, metal: 0.7 }), [0.36, 0.022, 0.085], [-0.12, 0, 0], 0.012, { cast: true });
+  rbox(knife, mat(C.ink, { rough: 0.5 }), [0.16, 0.036, 0.055], [0.13, 0.004, 0], 0.02, { cast: true });
+
+  // animated cabbage slices, growing diced pile, impact ring & flying scraps
+  const cutCabbageG = grp(boardG, -0.02, BOARD_Y, 0.02);
+  cutCabbageG.visible = false;
+  const sliceRestX = [0.092, 0.031, -0.031, -0.092];
+  const sliceScales: [number, number, number][] = [
+    [0.52, 0.88, 0.86],
+    [0.56, 1.0, 1.0],
+    [0.56, 1.0, 1.0],
+    [0.52, 0.88, 0.86],
+  ];
+  const plumCutMat = mat(C.plum, { flat: true, rough: 0.7 });
+  const coreCutMat = mat(0xd8c1ea, { flat: true, rough: 0.65 });
+  const pineLeafMat = mat(C.pine, { flat: true, rough: 0.8 });
+  const sageLeafMat = mat(C.sage, { flat: true, rough: 0.8 });
+  const slices: THREE.Group[] = [];
+  for (let i = 0; i < 4; i++) {
+    const sg = grp(cutCabbageG, sliceRestX[i]!, 0.125, 0);
+    const sc = sliceScales[i]!;
+    sph(sg, plumCutMat, 0.145, [0, 0, 0], { s: sc, cast: true });
+    if (i > 0) cyl(sg, coreCutMat, 0.09 * sc[1], 0.09 * sc[1], 0.012, [0.064, 0, 0], { rz: Math.PI / 2 });
+    if (i < 3) cyl(sg, coreCutMat, 0.09 * sc[1], 0.09 * sc[1], 0.012, [-0.064, 0, 0], { rz: Math.PI / 2 });
+    if (i === 0) sph(sg, pineLeafMat, 0.115, [0.03, 0.085, 0.01], { s: [0.65, 0.28, 0.75], rz: 0.55, ry: 0.35 });
+    if (i === 3) sph(sg, sageLeafMat, 0.105, [-0.03, 0.085, 0.04], { s: [0.65, 0.28, 0.7], rz: -0.55, ry: -0.25 });
+    slices.push(sg);
+  }
+
+  const choppedPile = grp(boardG, -0.02, BOARD_Y, 0.02);
+  choppedPile.visible = false;
+  for (let i = 0; i < 7; i++) {
+    const a = i * 0.92 + 0.2;
+    const rad = i === 6 ? 0.015 : 0.065 + (i % 2) * 0.03;
+    const py = i === 6 ? 0.06 : 0.03 + (i % 3) * 0.01;
+    sph(choppedPile, i % 5 === 4 ? sageLeafMat : plumCutMat, 0.042, [Math.cos(a) * rad, py, Math.sin(a) * rad], {
+      s: [1.1, 0.72, 0.92],
+      ry: a,
+    });
+  }
+
+  const impactRingMat = new THREE.MeshBasicMaterial({
+    color: 0xfff5e0,
+    transparent: true,
+    opacity: 0,
+    toneMapped: false,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+  });
+  const impactRing = tor(boardG, impactRingMat, 0.08, 0.012, [-0.02, BOARD_Y + 0.012, 0.02], { rx: Math.PI / 2 });
+  impactRing.visible = false;
+
+  interface ChopScrap {
+    mesh: THREE.Mesh;
+    vx: number;
+    vy: number;
+    vz: number;
+    rx: number;
+    ry: number;
+    age: number;
+    life: number;
+    baseScale: number;
+  }
+  const scraps: ChopScrap[] = [];
+  for (let i = 0; i < 20; i++) {
+    const m = rbox(
+      boardG,
+      i % 5 === 0 ? sageLeafMat : i % 3 === 0 ? coreCutMat : plumCutMat,
+      [0.055, 0.028, 0.042],
+      [0, BOARD_Y + 0.05, 0],
+      0.008,
+      { cast: true },
+    );
+    m.visible = false;
+    scraps.push({ mesh: m, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, age: 1, life: 0.5, baseScale: 1 });
+  }
+
   const bowl = grp(boardG, -0.02, 0.055, 0.02);
   cyl(bowl, mat(C.woodPale, { rough: 0.6 }), 0.19, 0.125, 0.09, [0, 0.045, 0], { cast: true });
   cyl(bowl, mat(C.woodDark, { rough: 0.6 }), 0.2, 0.2, 0.02, [0, 0.092, 0]);
@@ -230,13 +311,121 @@ export function buildRoom1(): RoomModule {
   tag(mizou.group, 'mizou');
 
   // ── State sync ────────────────────────────────────────────────────────────
+  const reducedMotion =
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      : false;
+  const smoothstep = (x: number): number => {
+    const t = Math.max(0, Math.min(1, x));
+    return t * t * (3 - 2 * t);
+  };
+  const easeOutBack = (x: number): number => {
+    const t = Math.max(0, Math.min(1, x));
+    const c1 = 1.70158;
+    const c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  };
+
+  const resetChopVisuals = (): void => {
+    boardG.position.y = TOP;
+    knifePivot.position.set(knifeRestPos.x, knifeRestPos.y, knifeRestPos.z);
+    knifePivot.rotation.set(0, knifeRestRY, 0);
+    knife.rotation.set(0, 0, 0);
+    cutCabbageG.visible = false;
+    cutCabbageG.scale.setScalar(1);
+    choppedPile.visible = false;
+    choppedPile.scale.setScalar(1);
+    impactRing.visible = false;
+    impactRingMat.opacity = 0;
+    bowl.scale.setScalar(1);
+    for (let i = 0; i < 4; i++) {
+      const sg = slices[i]!;
+      sg.visible = true;
+      sg.position.set(sliceRestX[i]!, 0.125, 0);
+      sg.rotation.set(0, 0, 0);
+      sg.scale.setScalar(1);
+    }
+    for (const sc of scraps) {
+      sc.age = sc.life;
+      sc.mesh.visible = false;
+    }
+  };
+
+  const chopXTargets = [0.21, 0.145, 0.08, 0.015];
+  const sliceImpactAges = [-1, -1, -1, -1];
+  let scrapCursor = 0;
+  let ringAge = 1;
+  let lastChopIdx = -1;
+  let squash = 0;
+  let boardDip = 0;
+  let chopT = -1;
+  let prevCut = false;
+  let syncedOnce = false;
+  let wantBowl = false;
+
+  const spawnChopBurst = (hitX: number): void => {
+    ringAge = 0;
+    impactRing.position.set(hitX, BOARD_Y + 0.012, 0.02);
+    impactRing.visible = true;
+    for (let k = 0; k < 5; k++) {
+      const sc = scraps[scrapCursor % scraps.length]!;
+      scrapCursor++;
+      const angle = (k / 5) * Math.PI * 2 + (lastChopIdx * 1.13);
+      const speedH = 0.55 + (k % 3) * 0.28;
+      sc.mesh.visible = true;
+      sc.mesh.position.set(hitX + Math.cos(angle) * 0.02, BOARD_Y + 0.09, 0.02 + Math.sin(angle) * 0.02);
+      sc.mesh.rotation.set(k * 0.9, angle, k * 0.4);
+      sc.vx = Math.cos(angle) * speedH + 0.18;
+      sc.vy = 1.45 + (k % 3) * 0.35;
+      sc.vz = Math.sin(angle) * speedH;
+      sc.rx = 6 + (k % 3) * 3.5;
+      sc.ry = (k % 2 === 0 ? 1 : -1) * (5 + k * 1.2);
+      sc.age = 0;
+      sc.life = 0.52 + (k % 3) * 0.09;
+      sc.baseScale = 0.8 + (k % 3) * 0.28;
+      sc.mesh.scale.setScalar(sc.baseScale);
+    }
+  };
+
   let lockerOpen = false;
   const sync = (s: GameState): void => {
     const r1 = s.room1;
     lockerOpen = r1.coatWorn;
     coatInside.visible = !r1.coatWorn;
     whole.visible = !r1.cabbageCut && s.hand !== 'cabbage' && !r1.potHasCabbage;
-    bowl.visible = r1.cabbageCut && !r1.potHasCabbage && s.hand !== 'choppedCabbage';
+    wantBowl = r1.cabbageCut && !r1.potHasCabbage && s.hand !== 'choppedCabbage';
+
+    if (!r1.cabbageCut) {
+      if (chopT >= 0) {
+        chopT = -1;
+        resetChopVisuals();
+      }
+      bowl.visible = false;
+    } else if (syncedOnce && !prevCut && !r1.potHasCabbage && !reducedMotion) {
+      resetChopVisuals();
+      chopT = 0;
+      lastChopIdx = -1;
+      for (let i = 0; i < 4; i++) sliceImpactAges[i] = -1;
+      cutCabbageG.visible = true;
+      cutCabbageG.scale.setScalar(0.25);
+      choppedPile.visible = false;
+      bowl.visible = false;
+    } else if (chopT >= 0) {
+      if (!wantBowl) {
+        cutCabbageG.visible = false;
+        choppedPile.visible = false;
+        bowl.visible = false;
+      } else {
+        bowl.visible = chopT >= CHOP_TIMING.intro + CHOP_TIMING.count * CHOP_TIMING.step - 0.06;
+      }
+    } else {
+      bowl.visible = wantBowl;
+      bowl.scale.setScalar(1);
+    }
+
+    prevCut = r1.cabbageCut;
+    syncedOnce = true;
+
     clothPile.visible = s.hand !== 'cloth';
     potLiquid.visible = r1.potHasCabbage || r1.extractReady;
     retint(potLiqMat, r1.extractReady ? C.extract : C.water, r1.extractReady ? 0.3 : 0.16);
@@ -254,6 +443,150 @@ export function buildRoom1(): RoomModule {
     steam.update(time, r1.potHasCabbage && r1.potTemp > 60 && !r1.extractReady);
     door.tick(dt);
     mizou.update(time);
+
+    // Update flying cabbage scraps & impact ring
+    if (ringAge < 0.24) {
+      ringAge += dt;
+      const u = Math.min(1, ringAge / 0.24);
+      impactRing.scale.setScalar(0.45 + u * 2.1);
+      impactRingMat.opacity = (1 - u) * 0.55;
+      if (u >= 1) impactRing.visible = false;
+    }
+    for (const sc of scraps) {
+      if (sc.age >= sc.life) continue;
+      sc.age += dt;
+      if (sc.age >= sc.life) {
+        sc.mesh.visible = false;
+        continue;
+      }
+      sc.vy -= 6.8 * dt;
+      sc.mesh.position.x += sc.vx * dt;
+      sc.mesh.position.y += sc.vy * dt;
+      sc.mesh.position.z += sc.vz * dt;
+      if (sc.mesh.position.y < BOARD_Y + 0.016) {
+        sc.mesh.position.y = BOARD_Y + 0.016;
+        sc.vy = Math.abs(sc.vy) * 0.28;
+        sc.vx *= 0.65;
+        sc.vz *= 0.65;
+      }
+      sc.mesh.rotation.x += sc.rx * dt;
+      sc.mesh.rotation.z += sc.ry * dt;
+      const fade = 1 - Math.pow(sc.age / sc.life, 2.2);
+      sc.mesh.scale.setScalar(sc.baseScale * Math.max(0.01, fade));
+    }
+
+    // Update chopping sequence
+    if (chopT >= 0) {
+      chopT += dt;
+      const { intro, count, step, outro, total } = CHOP_TIMING;
+      const chopEnd = intro + count * step;
+
+      squash = Math.max(0, squash - dt * 5.2);
+      boardDip = Math.max(0, boardDip - dt * 0.14);
+      boardG.position.y = TOP - boardDip;
+
+      if (chopT < intro) {
+        const u = smoothstep(chopT / intro);
+        knifePivot.position.set(
+          knifeRestPos.x + (chopXTargets[0]! - knifeRestPos.x) * u,
+          knifeRestPos.y + (0.35 - knifeRestPos.y) * u,
+          knifeRestPos.z + (0.0 - knifeRestPos.z) * u,
+        );
+        knifePivot.rotation.set(0, knifeRestRY + (0.18 - knifeRestRY) * u, -0.22 * u);
+        knife.rotation.x = (Math.PI / 2) * u;
+        if (wantBowl) cutCabbageG.scale.setScalar(0.25 + 0.75 * easeOutBack(u));
+      } else if (chopT < chopEnd) {
+        const elapsed = chopT - intro;
+        const idx = Math.min(count - 1, Math.floor(elapsed / step));
+        const u = (elapsed - idx * step) / step;
+        const xFrom = idx === 0 ? chopXTargets[0]! : chopXTargets[idx - 1]!;
+        const xTo = chopXTargets[idx]!;
+        const kx = xFrom + (xTo - xFrom) * smoothstep(Math.min(1, u / 0.42));
+
+        let ky = 0.35;
+        let krz = -0.22;
+        if (u < 0.38) {
+          const k = u / 0.38;
+          const ek = k * k;
+          ky = 0.24 + 0.14 * ek;
+          krz = -0.06 - 0.2 * ek;
+        } else if (u < 0.6) {
+          const k = (u - 0.38) / 0.22;
+          const ek = smoothstep(k);
+          ky = 0.38 - 0.272 * ek;
+          krz = -0.26 + 0.31 * ek;
+        } else {
+          const k = (u - 0.6) / 0.4;
+          const ek = 1 - (1 - k) * (1 - k);
+          ky = 0.108 + 0.132 * ek;
+          krz = 0.05 - 0.11 * ek;
+        }
+
+        knifePivot.position.set(kx, ky, 0.0);
+        knifePivot.rotation.set(0, 0.18 - idx * 0.06, krz);
+        knife.rotation.x = Math.PI / 2;
+
+        if (u >= 0.56 && idx > lastChopIdx) {
+          lastChopIdx = idx;
+          sliceImpactAges[idx] = 0;
+          squash = 1;
+          boardDip = 0.009;
+          spawnChopBurst(xTo - 0.115);
+          if (wantBowl) {
+            choppedPile.visible = true;
+            choppedPile.scale.setScalar(0.35 + ((idx + 1) / count) * 0.7);
+          }
+        }
+        const sq = squash * 0.2;
+        cutCabbageG.scale.set(1 + sq * 0.7, 1 - sq, 1 + sq * 0.5);
+      } else if (chopT < total) {
+        const u = smoothstep((chopT - chopEnd) / outro);
+        const startX = chopXTargets[count - 1]!;
+        const startRY = 0.18 - (count - 1) * 0.06;
+        knifePivot.position.set(
+          startX + (knifeRestPos.x - startX) * u,
+          0.24 + (knifeRestPos.y - 0.24) * u + Math.sin(u * Math.PI) * 0.1,
+          knifeRestPos.z * u,
+        );
+        knifePivot.rotation.set(0, startRY + (knifeRestRY - startRY) * u, -0.06 * (1 - u));
+        knife.rotation.x = (Math.PI / 2) * (1 - u);
+        cutCabbageG.visible = false;
+      }
+
+      // Animate slices peeling & falling away as each chop hits
+      for (let i = 0; i < 4; i++) {
+        const age = sliceImpactAges[i]!;
+        if (age < 0) continue;
+        sliceImpactAges[i] = age + dt;
+        const sg = slices[i]!;
+        const u = Math.min(1, sliceImpactAges[i]! / 0.34);
+        const dir = i === 3 ? -1 : 1;
+        sg.position.x = sliceRestX[i]! + dir * (0.14 * u + 0.05 * u * u);
+        sg.position.y = 0.125 - 0.075 * u * u + Math.sin(u * Math.PI) * 0.06;
+        sg.rotation.z = -dir * u * 1.15;
+        sg.scale.setScalar(Math.max(0.01, 1 - u * u));
+        if (u >= 1) sg.visible = false;
+      }
+
+      // Pop in the bowl with elastic overshoot near the end of the final chop
+      const bowlStart = chopEnd - 0.06;
+      if (wantBowl && chopT >= bowlStart && chopT < total) {
+        const bu = Math.min(1, (chopT - bowlStart) / 0.3);
+        bowl.visible = true;
+        bowl.scale.setScalar(Math.max(0.01, easeOutBack(bu)));
+        if (bu > 0.45) choppedPile.visible = false;
+      } else if (chopT >= total) {
+        chopT = -1;
+        boardG.position.y = TOP;
+        knifePivot.position.set(knifeRestPos.x, knifeRestPos.y, knifeRestPos.z);
+        knifePivot.rotation.set(0, knifeRestRY, 0);
+        knife.rotation.set(0, 0, 0);
+        cutCabbageG.visible = false;
+        choppedPile.visible = false;
+        bowl.visible = wantBowl;
+        bowl.scale.setScalar(1);
+      }
+    }
   };
 
   const colliders = [

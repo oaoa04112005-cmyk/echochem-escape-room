@@ -37,9 +37,11 @@ Buat file `.env` dari `.env.example` dan isi:
 
 ```
 AI_API_KEY=sk-...
-AI_BASE_URL=https://api.openai.com/v1/chat/completions
+AI_BASE_URL=https://api.openai.com/v1
 AI_MODEL=gpt-4o-mini
 ```
+
+(`OPENAI_API_KEY` juga diterima sebagai alias untuk `AI_API_KEY`.)
 
 Di Vercel, tambahkan variabel sama di **Project Settings → Environment Variables**. Endpoint serverless ada di `api/mizou.js` dan hanya menerima `POST` dengan JSON `{message, history, context}`. Sistem prompt dan penguncian API key berada di sisi server; klien tidak pernah melihat kunci API.
 
