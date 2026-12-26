@@ -1,4 +1,4 @@
-import { buildTutorContext, getFallbackHint, hintDisplayText, isConfusedMessage } from './hints';
+import { buildTutorContext, getFallbackHint, hintDisplayText } from './hints';
 import type { GameStore } from './state';
 import type { Lang } from './types';
 
@@ -34,8 +34,7 @@ export const askTutor = async (
   const timeoutMs = options.timeoutMs ?? 22_000;
   const clean = message.trim().slice(0, 300);
   const level = store.nextTutorLevel();
-  const simplify = isConfusedMessage(clean);
-  const context = buildTutorContext(store.state, level, store.state.lang, simplify);
+  const context = buildTutorContext(store.state, level, store.state.lang);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 

@@ -939,7 +939,7 @@ export class App {
         title.className = 'chat-suggest-title';
         title.textContent = t('quickQuestions');
         sFrag.append(title);
-        for (const key of ['tutorSuggestion1', 'tutorSuggestion2', 'tutorSuggestion3', 'tutorSuggestion4'] as const) {
+        for (const key of ['tutorSuggestion1', 'tutorSuggestion2', 'tutorSuggestion3'] as const) {
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'chat-chip';

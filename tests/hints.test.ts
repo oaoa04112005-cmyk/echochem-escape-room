@@ -10,7 +10,7 @@ import {
   getCurrentStep,
   isRoomTargetDone,
 } from '../src/game/content';
-import { buildTutorContext, getFallbackHint, hintDisplayText, isConfusedMessage } from '../src/game/hints';
+import { buildTutorContext, getFallbackHint, hintDisplayText } from '../src/game/hints';
 import { GameStore } from '../src/game/state';
 import { askTutor, type TutorMessage } from '../src/game/tutor';
 import type { Loc, RoomId } from '../src/game/types';
@@ -72,82 +72,21 @@ describe('Socratic fallback hints', () => {
         expectLoc(step.hint.question, `${room}/${step.id} question`);
         expectLoc(step.hint.analogy, `${room}/${step.id} analogy`);
         expectLoc(step.hint.concept, `${room}/${step.id} concept`);
-        expectLoc(step.hint.why, `${room}/${step.id} why`);
         expect(step.hint.question.id).not.toBe(step.hint.analogy.id);
         expect(step.hint.analogy.id).not.toBe(step.hint.concept.id);
-        expect(step.hint.why.id).not.toBe(step.hint.question.id);
-        expect(step.hint.why.id).not.toBe(step.hint.analogy.id);
-        expect(step.hint.why.id).not.toBe(step.hint.concept.id);
       }
     }
   });
 
-  const expectOrder = (pair: Loc, parts: Loc[]): void => {
-    for (const lang of ['id', 'en'] as const) {
-      let prev = -1;
-      for (const part of parts) {
-        const at = pair[lang].indexOf(part[lang]);
-        expect(at, `${lang} contains ${part[lang].slice(0, 24)}`).toBeGreaterThan(prev);
-        prev = at;
-      }
-    }
-  };
-
-  it('explains first then asks the trigger, escalates by level, and simplifies when asked', () => {
+  it('escalates question → analogy → concept as levels rise and clamps to 1..3', () => {
     const store = new GameStore(null);
     const step = getCurrentStep(store.state);
     expect(step).not.toBeNull();
-    const { question, analogy, concept, why } = step!.hint;
-
-    const lvl1 = getFallbackHint(store.state, 1);
-    expect(lvl1.stepId).toBe(step!.id);
-    expectOrder(lvl1.text, [why, concept, question]);
-
-    const lvl2 = getFallbackHint(store.state, 2);
-    expect(lvl2.stepId).toBe(step!.id);
-    expectOrder(lvl2.text, [analogy, question]);
-
-    const lvl3 = getFallbackHint(store.state, 3);
-    expect(lvl3.stepId).toBe(step!.id);
-    expectOrder(lvl3.text, [concept, why]);
-
-    expect(getFallbackHint(store.state, 0).text).toEqual(lvl1.text);
-    expect(getFallbackHint(store.state, 99).text).toEqual(lvl3.text);
-
-    for (const lvl of [1, 2, 3]) {
-      const simple = getFallbackHint(store.state, lvl, true);
-      expect(simple.stepId).toBe(step!.id);
-      expect(simple.text).toEqual(lvl2.text);
-      expectOrder(simple.text, [analogy, question]);
-    }
-  });
-
-  it('flags confused messages without flagging ordinary content questions', () => {
-    const confused = [
-      'aku gak paham',
-      'Aku belum paham, jelaskan lebih sederhana',
-      'tidak paham',
-      'bingung banget',
-      'gak ngerti',
-      'maksudnya?',
-      'gimana?',
-      'Apa maksudnya TARE?',
-      "I don't understand",
-      "I'm confused",
-      'explain simpler please',
-    ];
-    for (const msg of confused) expect(isConfusedMessage(msg), msg).toBe(true);
-
-    const normal = [
-      'Apa langkah berikutnya?',
-      'Kenapa langkah ini berbahaya?',
-      'Aku baru kena insiden. Apa penyebabnya?',
-      'Gimana cara menyaring minyak?',
-      'What is the next step?',
-      'Why is NaOH added to water?',
-      'Apa fungsi TARE?',
-    ];
-    for (const msg of normal) expect(isConfusedMessage(msg), msg).toBe(false);
+    expect(getFallbackHint(store.state, 1)).toEqual({ stepId: step!.id, text: step!.hint.question });
+    expect(getFallbackHint(store.state, 2)).toEqual({ stepId: step!.id, text: step!.hint.analogy });
+    expect(getFallbackHint(store.state, 3)).toEqual({ stepId: step!.id, text: step!.hint.concept });
+    expect(getFallbackHint(store.state, 0).text).toEqual(step!.hint.question);
+    expect(getFallbackHint(store.state, 99).text).toEqual(step!.hint.concept);
   });
 
   it('returns a completion hint once the room is finished and a vault hint in the vault', () => {
@@ -237,20 +176,14 @@ describe('tutor context and askTutor', () => {
     expect(ctx.lastIncident).toContain('#3');
     expect(ctx.completedSteps).toEqual([]);
     expect(ctx.roomName.length).toBeGreaterThan(0);
-    expect(ctx.simplify).toBe(false);
-    expect(buildTutorContext(store.state, 2, 'en', true).simplify).toBe(true);
   });
 
   it('sends only non-fallback history and returns the AI reply on success', async () => {
     const store = new GameStore(null);
     const fetchImpl = vi.fn(async (_url: string, init?: RequestInit) => {
-      const body = JSON.parse(String(init?.body)) as {
-        history: Array<{ content: string }>;
-        context: { level: number; simplify: boolean };
-      };
+      const body = JSON.parse(String(init?.body)) as { history: Array<{ content: string }>; context: { level: number } };
       expect(body.history.map((h) => h.content)).toEqual(['earlier question', 'real answer']);
       expect(body.context.level).toBe(1);
-      expect(body.context.simplify).toBe(false);
       return new Response(JSON.stringify({ reply: '  What colour do you expect?  ' }), { status: 200 });
     });
     const history: TutorMessage[] = [
@@ -261,33 +194,6 @@ describe('tutor context and askTutor', () => {
     const reply = await askTutor(store, '  how do I do this?  ', history, { fetchImpl: fetchImpl as unknown as typeof fetch });
     expect(reply).toEqual({ text: 'What colour do you expect?', fallback: false, level: 1 });
     expect(fetchImpl).toHaveBeenCalledWith('/api/mizou', expect.objectContaining({ method: 'POST' }));
-  });
-
-  it('marks confused messages as simplify and falls back to the simpler analogy + question', async () => {
-    const store = new GameStore(null);
-    const step = getCurrentStep(store.state)!;
-    const okFetch = vi.fn(async (_url: string, init?: RequestInit) => {
-      const body = JSON.parse(String(init?.body)) as {
-        context: { level: number; simplify: boolean };
-      };
-      expect(body.context.simplify).toBe(true);
-      expect(body.context.level).toBe(1);
-      return new Response(JSON.stringify({ reply: 'Ok, simpler.' }), { status: 200 });
-    });
-    const reply = await askTutor(store, 'aku gak paham, jelaskan lebih sederhana', [], {
-      fetchImpl: okFetch as unknown as typeof fetch,
-    });
-    expect(reply).toEqual({ text: 'Ok, simpler.', fallback: false, level: 1 });
-
-    const failFetch = vi.fn(async () => new Response('nope', { status: 503 }));
-    const fallback = await askTutor(store, 'bingung', [], {
-      fetchImpl: failFetch as unknown as typeof fetch,
-    });
-    expect(fallback.fallback).toBe(true);
-    expect(fallback.level).toBe(2);
-    expect(fallback.text).toBe(getFallbackHint(store.state, 2, true).text.id);
-    expect(fallback.text).toContain(step.hint.analogy.id);
-    expect(fallback.text).toContain(step.hint.question.id);
   });
 
   it('falls back to the scripted hint on HTTP error, empty reply, network error and timeout', async () => {

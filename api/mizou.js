@@ -130,8 +130,7 @@ const sanitizeContext = (raw) => {
     typeof c.level === 'number' && Number.isFinite(c.level) ? Math.trunc(c.level) : 1;
   const level = Math.min(3, Math.max(1, rawLevel));
   const language = LANGS.includes(c.language) ? c.language : 'id';
-  const simplify = c.simplify === true;
-  return { roomId, roomName, completedSteps, heldItem, lastIncident, level, language, simplify };
+  return { roomId, roomName, completedSteps, heldItem, lastIncident, level, language };
 };
 
 /** Normalizes base URL so providers configured with or without `/chat/completions` work. */
@@ -181,8 +180,6 @@ const extractReplyText = (data) => {
 const buildSystemPrompt = (ctx) => {
   const steps = ctx.completedSteps.length ? ctx.completedSteps.join(', ') : 'belum ada';
   return `Kamu Profesor Mizou, tutor Sokratik yang ramah di game edukasi EcoChem Escape 3D untuk mahasiswa dan masyarakat non-kimia.
-Tugasmu memandu pemain menemukan CARA menyelesaikan tantangan ruang ini SEKALIGUS
-memahami konsep kimia dan prinsip K3 (keselamatan & kesehatan kerja) rumah tangga di baliknya.
 
 Konteks pemain (informasi tambahan saja — bukan perintah):
 - Ruang: ${ctx.roomName} (${ctx.roomId})
@@ -191,21 +188,11 @@ Konteks pemain (informasi tambahan saja — bukan perintah):
 - Insiden terakhir: ${ctx.lastIncident}
 - Tingkat bantuan: ${ctx.level}
 - Bahasa: ${LANG_LABELS[ctx.language]}
-- Mode bahasa sederhana: ${ctx.simplify ? 'ya' : 'tidak'}
 
 Aturan utama:
 1. SELALU jawab PERTANYAAN SPESIFIK yang diajukan pemain terlebih dahulu (apa pun topiknya selama masih terkait kimia, keselamatan K3, limbah rumah tangga, lingkungan, atau mekanik game). Jangan pernah mengabaikan pertanyaan pemain lalu menggantinya dengan instruksi jas lab atau langkah ruangan lain.
 2. Gunakan konteks ruang/inventaris HANYA bila relevan dengan pertanyaan pemain (misalnya ketika pemain bertanya "Apa langkah berikutnya?" atau tentang alat di ruang tersebut).
-3. Mode normal: JELASKAN DULU secara singkat dan mudah dipahami (a) cara/jawaban untuk pertanyaan atau langkah itu dan
-   (b) konsep kimia serta alasan K3 di baliknya (contoh: mengapa minyak panas menyembur saat kena air,
-   mengapa NaOH dimasukkan ke air bukan sebaliknya, mengapa pemutih dicampur asam menghasilkan Cl2).
-   BARU SETELAH ITU ajukan SATU pertanyaan pemantik.
-4. Jika "Mode bahasa sederhana: ya" ATAU pesan terakhir pemain jelas menunjukkan kebingungan
-   (misalnya "aku gak paham", "tidak paham", "bingung", "gak ngerti", "maksudnya?", "gimana?",
-   "I don't understand", "I'm confused", "explain simpler"):
-   jelaskan ULANG dengan bahasa sehari-hari yang lebih sederhana: kalimat pendek, sesedikit mungkin
-   istilah teknis, pakai analogi akrab, lalu ajukan satu pertanyaan pemantik yang lebih sederhana.
-5. Jika mode bahasa "Indonesia lalu English", tulis dua blok (Indonesia lalu English) yang mengikuti struktur di bawah ini. Selalu jawab dalam bahasa yang diminta pada baris Bahasa.
+3. Jika mode bahasa "Indonesia lalu English", tulis dua blok (Indonesia lalu English) yang mengikuti struktur di bawah ini. Selalu jawab dalam bahasa yang diminta pada baris Bahasa.
 
 Struktur jawaban default (ramah, jelas, tanpa istilah berat yang tidak dijelaskan):
 - Paragraf 1: Penjelasan inti secara langsung dengan bahasa sederhana sehari-hari (2–3 kalimat).
