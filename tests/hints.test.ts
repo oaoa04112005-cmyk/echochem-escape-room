@@ -116,6 +116,43 @@ describe('Socratic fallback hints', () => {
     expect(getFallbackHint(store.state, 1).stepId).not.toBeNull();
   });
 
+  it('returns topic-matched fallbacks instead of lab coat text when a free question is asked', () => {
+    const store = new GameStore(null);
+
+    const ph = getFallbackHint(store.state, 1, 'KENAPA PH HARUS NETRAL SAAT DIBUANG');
+    expect(ph.stepId).toBe('topic-ph');
+    expect(ph.text.id.toLowerCase()).toContain('ph');
+    expect(ph.text.id.toLowerCase()).not.toContain('loker');
+    expect(ph.text.id.trim().endsWith('?')).toBe(true);
+    expect(ph.text.en.trim().endsWith('?')).toBe(true);
+
+    const soap = getFallbackHint(store.state, 1, 'Apa fungsi TARE saat menimbang NaOH?');
+    expect(soap.stepId).toBe('topic-soap');
+    expect(soap.text.id.trim().endsWith('?')).toBe(true);
+
+    const bleach = getFallbackHint(store.state, 1, 'Kenapa pemutih dan asam bahaya?');
+    expect(bleach.stepId).toBe('topic-bleach');
+    expect(bleach.text.id.trim().endsWith('?')).toBe(true);
+
+    const electric = getFallbackHint(store.state, 1, 'Kenapa breaker listrik turun?');
+    expect(electric.stepId).toBe('topic-electric');
+    expect(electric.text.id.trim().endsWith('?')).toBe(true);
+
+    const ppe = getFallbackHint(store.state, 1, 'Kenapa perlu pakai jas lab?');
+    expect(ppe.stepId).toBe('topic-ppe');
+    expect(ppe.text.id.trim().endsWith('?')).toBe(true);
+
+    const whatIsPh = getFallbackHint(store.state, 1, 'Apa itu pH?');
+    expect(whatIsPh.stepId).toBe('topic-ph');
+
+    const simple = getFallbackHint(store.state, 1, 'Aku belum paham, jelaskan lebih sederhana');
+    expect(simple.stepId).toBe(getCurrentStep(store.state)!.id);
+    expect(simple.text.id.trim().endsWith('?')).toBe(true);
+
+    const noInc = getFallbackHint(store.state, 1, 'Aku kena insiden, apa penyebabnya?');
+    expect(noInc.text.id.trim().endsWith('?')).toBe(true);
+  });
+
   it('formats bilingual hints on two lines', () => {
     const pair: Loc = { id: 'id', en: 'en' };
     expect(hintDisplayText(pair, 'id')).toBe('id');

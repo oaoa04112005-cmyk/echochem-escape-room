@@ -17,6 +17,7 @@ import {
   type UiKey,
 } from '../game/i18n';
 import { GameStore } from '../game/state';
+import { getFallbackHint, hintDisplayText } from '../game/hints';
 import { askTutor, type TutorMessage, type TutorReply } from '../game/tutor';
 import type { ActionResult, GameState, Lang, RoomId } from '../game/types';
 import { qs } from './dom';
@@ -925,7 +926,8 @@ export class App {
       try {
         reply = await askTutor(this.store, clean, history);
       } catch {
-        reply = { text: t('tutorThinking'), fallback: true, level: 1 };
+        const hint = getFallbackHint(this.store.state, 1, clean);
+        reply = { text: hintDisplayText(hint.text, this.store.state.lang), fallback: true, level: 1 };
       }
       chat.busy = false;
       if (this.chat === chat) {
