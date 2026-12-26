@@ -116,34 +116,34 @@ describe('Socratic fallback hints', () => {
     expect(getFallbackHint(store.state, 1).stepId).not.toBeNull();
   });
 
-  it('returns topic-matched fallbacks instead of lab coat text when a free question is asked', () => {
+  it('returns topic-matched bilingual fallbacks instead of lab coat text for all core concepts', () => {
     const store = new GameStore(null);
 
-    const ph = getFallbackHint(store.state, 1, 'KENAPA PH HARUS NETRAL SAAT DIBUANG');
-    expect(ph.stepId).toBe('topic-ph');
-    expect(ph.text.id.toLowerCase()).toContain('ph');
-    expect(ph.text.id.toLowerCase()).not.toContain('loker');
-    expect(ph.text.id.trim().endsWith('?')).toBe(true);
-    expect(ph.text.en.trim().endsWith('?')).toBe(true);
+    const cases: Array<[string, string]> = [
+      ['pH itu apa', 'ph-definition'],
+      ['what is pH', 'ph-definition'],
+      ['apa bedanya asam dan basa?', 'acid-base'],
+      ['KENAPA PH HARUS NETRAL SAAT DIBUANG', 'neutralize-waste'],
+      ['why neutralize waste', 'neutralize-waste'],
+      ['kenapa kubis ungu berubah warna karena antosianin?', 'cabbage-indicator'],
+      ['kenapa minyak jelantah perlu disaring?', 'oil-filtration'],
+      ['Apa fungsi TARE saat menimbang NaOH?', 'tare-function'],
+      ['kenapa NaOH korosif dan eksotermis?', 'naoh-safety'],
+      ['kenapa dipanaskan', 'heating-saponification'],
+      ['why heat the mixture', 'heating-saponification'],
+      ['Kenapa breaker listrik turun?', 'electric-overload'],
+      ['apa fungsi lemari asam / fume hood?', 'fume-hood'],
+      ['Kenapa pemutih NaOCl dan asam HCl atau amonia bahaya?', 'cleaner-mixing'],
+      ['Kenapa perlu pakai jas lab?', 'topic-ppe'],
+    ];
 
-    const soap = getFallbackHint(store.state, 1, 'Apa fungsi TARE saat menimbang NaOH?');
-    expect(soap.stepId).toBe('topic-soap');
-    expect(soap.text.id.trim().endsWith('?')).toBe(true);
-
-    const bleach = getFallbackHint(store.state, 1, 'Kenapa pemutih dan asam bahaya?');
-    expect(bleach.stepId).toBe('topic-bleach');
-    expect(bleach.text.id.trim().endsWith('?')).toBe(true);
-
-    const electric = getFallbackHint(store.state, 1, 'Kenapa breaker listrik turun?');
-    expect(electric.stepId).toBe('topic-electric');
-    expect(electric.text.id.trim().endsWith('?')).toBe(true);
-
-    const ppe = getFallbackHint(store.state, 1, 'Kenapa perlu pakai jas lab?');
-    expect(ppe.stepId).toBe('topic-ppe');
-    expect(ppe.text.id.trim().endsWith('?')).toBe(true);
-
-    const whatIsPh = getFallbackHint(store.state, 1, 'Apa itu pH?');
-    expect(whatIsPh.stepId).toBe('topic-ph');
+    for (const [question, expectedId] of cases) {
+      const result = getFallbackHint(store.state, 1, question);
+      expect(result.stepId, question).toBe(expectedId);
+      expect(result.text.id.trim().endsWith('?'), `${question} (id)`).toBe(true);
+      expect(result.text.en.trim().endsWith('?'), `${question} (en)`).toBe(true);
+      expect(result.text.id).not.toBe(result.text.en);
+    }
 
     const simple = getFallbackHint(store.state, 1, 'Aku belum paham, jelaskan lebih sederhana');
     expect(simple.stepId).toBe(getCurrentStep(store.state)!.id);
