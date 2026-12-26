@@ -153,25 +153,26 @@ const safeEndpointForLog = (url) => {
   }
 };
 
-/** Collects deduplicated API keys from AI_API_KEYS (comma-separated), AI_API_KEY, and OPENAI_API_KEY. */
+/** Collects deduplicated API keys from AI_API_KEYS, AI_API_KEY, and OPENAI_API_KEY (single or comma-separated). */
 const getConfiguredApiKeys = () => {
   const seen = new Set();
   const keys = [];
-  const addKey = (raw) => {
-    const cleaned = String(raw || '')
-      .trim()
-      .replace(/^(['"])(.*)\1$/, '$2')
-      .trim();
-    if (!cleaned || seen.has(cleaned)) return;
-    seen.add(cleaned);
-    keys.push(cleaned);
+  const addKeyList = (rawList) => {
+    if (!rawList) return;
+    for (const part of String(rawList).split(',')) {
+      const cleaned = part
+        .trim()
+        .replace(/^(['"])(.*)\1$/, '$2')
+        .trim();
+      if (!cleaned || seen.has(cleaned)) continue;
+      seen.add(cleaned);
+      keys.push(cleaned);
+    }
   };
 
-  if (process.env.AI_API_KEYS) {
-    for (const part of process.env.AI_API_KEYS.split(',')) addKey(part);
-  }
-  addKey(process.env.AI_API_KEY);
-  addKey(process.env.OPENAI_API_KEY);
+  addKeyList(process.env.AI_API_KEYS);
+  addKeyList(process.env.AI_API_KEY);
+  addKeyList(process.env.OPENAI_API_KEY);
   return keys;
 };
 

@@ -553,6 +553,18 @@ describe('Profesor Mizou API', () => {
     expect(serverErr.body).toEqual({ error: 'ai_unavailable' });
     expect(fetchMock).toHaveBeenCalledTimes(5);
 
+    // Also supports comma-separated keys directly in AI_API_KEY.
+    vi.stubEnv('AI_API_KEYS', '');
+    vi.stubEnv('AI_API_KEY', 'primary-key-aaa, backup-key-bbb');
+    fetchMock
+      .mockResolvedValueOnce(new Response('quota exceeded', { status: 402 }))
+      .mockResolvedValueOnce(upstreamOk('OK dari backup AI_API_KEY.'));
+    const viaSingleEnv = await call({ message: 'halo' });
+    expect(viaSingleEnv.statusCode).toBe(200);
+    expect(viaSingleEnv.body).toEqual({ reply: 'OK dari backup AI_API_KEY.' });
+    expect((sent(5).init.headers as Record<string, string>).Authorization).toBe('Bearer primary-key-aaa');
+    expect((sent(6).init.headers as Record<string, string>).Authorization).toBe('Bearer backup-key-bbb');
+
     errSpy.mockRestore();
   });
 
