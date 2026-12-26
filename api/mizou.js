@@ -19,8 +19,8 @@ const MAX_INCIDENT_CHARS = 80;
 const MAX_REPLY_CHARS = 1500;
 const RATE_LIMIT = 12;
 const RATE_WINDOW_MS = 60_000;
-const UPSTREAM_TIMEOUT_MS = 20_000;
-const TOTAL_TIMEOUT_BUDGET_MS = 24_000;
+const UPSTREAM_TIMEOUT_MS = 30_000;
+const TOTAL_TIMEOUT_BUDGET_MS = 30_000;
 const MAX_LOG_DETAIL_CHARS = 240;
 const QUOTA_ERROR_RE =
   /insufficient_quota|quota|credit|balance|billing|out\s+of\s+token|token\s+limit|payment\s+required/i;

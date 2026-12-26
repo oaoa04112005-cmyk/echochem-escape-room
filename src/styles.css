@@ -2815,12 +2815,14 @@ button.log-card:active { transform: scale(0.996); }
 
 .chat-root {
   flex: 1;
+  min-width: 0;
   min-height: 0;
   display: flex;
 }
 
 .chat-body {
   flex: 1;
+  min-width: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -2915,14 +2917,14 @@ button.log-card:active { transform: scale(0.996); }
 .chat-suggest {
   flex: none;
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
   padding-top: 2px;
 }
 
 .chat-suggest-title {
-  flex-basis: 100%;
-  margin: 0 0 1px;
+  margin: 0;
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -2930,9 +2932,28 @@ button.log-card:active { transform: scale(0.996); }
   color: #7b8981;
 }
 
+.chat-suggest-row {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 4px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(23, 59, 48, 0.2) transparent;
+}
+
+.chat-suggest-row::-webkit-scrollbar { height: 4px; }
+.chat-suggest-row::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(23, 59, 48, 0.2);
+}
+
 .chat-chip {
-  min-height: 38px;
-  padding: 6px 11px;
+  flex: none;
+  min-height: 36px;
+  padding: 6px 12px;
   border-radius: 12px;
   border: 1.5px solid rgba(46, 94, 78, 0.2);
   background: #f7f2e8;
@@ -2941,6 +2962,7 @@ button.log-card:active { transform: scale(0.996); }
   font-size: 12px;
   font-weight: 700;
   line-height: 1.28;
+  white-space: nowrap;
   text-align: left;
   cursor: pointer;
   transition: background-color 0.15s ease, border-color 0.15s ease;

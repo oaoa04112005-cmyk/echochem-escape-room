@@ -5,7 +5,7 @@
   "outputDirectory": "dist",
   "functions": {
     "api/mizou.js": {
-      "maxDuration": 30
+      "maxDuration": 40
     }
   }
 }

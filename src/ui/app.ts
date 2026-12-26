@@ -937,7 +937,8 @@ export class App {
         const title = document.createElement('p');
         title.className = 'chat-suggest-title';
         title.textContent = t('quickQuestions');
-        sFrag.append(title);
+        const row = document.createElement('div');
+        row.className = 'chat-suggest-row';
         for (const key of ['tutorSuggestion1', 'tutorSuggestion2', 'tutorSuggestion3'] as const) {
           const btn = document.createElement('button');
           btn.type = 'button';
@@ -946,8 +947,9 @@ export class App {
           btn.addEventListener('click', () => {
             void send(t(key));
           });
-          sFrag.append(btn);
+          row.append(btn);
         }
+        sFrag.append(title, row);
       }
       suggestEl.replaceChildren(sFrag);
 
