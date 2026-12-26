@@ -92,6 +92,7 @@ const sent = (index = 0) => {
 };
 
 beforeEach(() => {
+  vi.stubEnv('AI_API_KEYS', '');
   vi.stubEnv('AI_API_KEY', 'test-key');
   vi.stubEnv('OPENAI_API_KEY', '');
   vi.stubEnv('AI_BASE_URL', 'https://llm.example.test/v1');
@@ -513,6 +514,46 @@ describe('Profesor Mizou API', () => {
     const noChoices = await call({ message: 'halo' });
     expect(noChoices.statusCode).toBe(502);
     expect(noChoices.body).toEqual({ error: 'ai_unavailable' });
+  });
+
+  it('rotates through AI_API_KEYS when the first key hits quota, rate limit, or auth failure and redacts all keys from logs', async () => {
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.stubEnv('AI_API_KEYS', 'first-secret-key-123, "second-secret-key-456"');
+    vi.stubEnv('AI_API_KEY', 'first-secret-key-123');
+    fetchMock
+      .mockResolvedValueOnce(
+        new Response('quota exhausted first-secret-key-123', { status: 429 }),
+      )
+      .mockResolvedValueOnce(upstreamOk('Balasan dari key cadangan.'));
+
+    const res = await call({ message: 'apa itu asam?' });
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toEqual({ reply: 'Balasan dari key cadangan.' });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect((sent(0).init.headers as Record<string, string>).Authorization).toBe('Bearer first-secret-key-123');
+    expect((sent(1).init.headers as Record<string, string>).Authorization).toBe('Bearer second-secret-key-456');
+
+    const logged = JSON.stringify(errSpy.mock.calls);
+    expect(logged).not.toContain('first-secret-key-123');
+    expect(logged).not.toContain('second-secret-key-456');
+
+    // When all keys run out of quota, return ai_quota_exceeded.
+    fetchMock
+      .mockResolvedValueOnce(new Response('insufficient_quota', { status: 429 }))
+      .mockResolvedValueOnce(new Response('out of credits', { status: 402 }));
+    const exhausted = await call({ message: 'apa itu basa?' });
+    expect(exhausted.statusCode).toBe(503);
+    expect(exhausted.body).toEqual({ error: 'ai_quota_exceeded' });
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+
+    // Non-retryable 500 should not needlessly retry the second key.
+    fetchMock.mockResolvedValueOnce(new Response('server down', { status: 500 }));
+    const serverErr = await call({ message: 'halo' });
+    expect(serverErr.statusCode).toBe(502);
+    expect(serverErr.body).toEqual({ error: 'ai_unavailable' });
+    expect(fetchMock).toHaveBeenCalledTimes(5);
+
+    errSpy.mockRestore();
   });
 
   it('flags truncated: true when upstream stops with finish_reason length', async () => {

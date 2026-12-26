@@ -6,7 +6,7 @@ import type { MizouRequest, MizouResponse } from './api/mizou.js';
 const MIZOU_PATH = '/api/mizou';
 const BODY_LIMIT = 16 * 1024;
 const RAW_LIMIT = 64 * 1024;
-const ENV_KEYS = ['AI_API_KEY', 'OPENAI_API_KEY', 'AI_BASE_URL', 'AI_MODEL'] as const;
+const ENV_KEYS = ['AI_API_KEYS', 'AI_API_KEY', 'OPENAI_API_KEY', 'AI_BASE_URL', 'AI_MODEL'] as const;
 
 const readRaw = (req: IncomingMessage): Promise<string> =>
   new Promise((resolve) => {

@@ -20,6 +20,7 @@ const MAX_REPLY_CHARS = 1500;
 const RATE_LIMIT = 12;
 const RATE_WINDOW_MS = 60_000;
 const UPSTREAM_TIMEOUT_MS = 20_000;
+const TOTAL_TIMEOUT_BUDGET_MS = 24_000;
 const MAX_LOG_DETAIL_CHARS = 240;
 const QUOTA_ERROR_RE =
   /insufficient_quota|quota|credit|balance|billing|out\s+of\s+token|token\s+limit|payment\s+required/i;
@@ -152,10 +153,35 @@ const safeEndpointForLog = (url) => {
   }
 };
 
+/** Collects deduplicated API keys from AI_API_KEYS (comma-separated), AI_API_KEY, and OPENAI_API_KEY. */
+const getConfiguredApiKeys = () => {
+  const seen = new Set();
+  const keys = [];
+  const addKey = (raw) => {
+    const cleaned = String(raw || '')
+      .trim()
+      .replace(/^(['"])(.*)\1$/, '$2')
+      .trim();
+    if (!cleaned || seen.has(cleaned)) return;
+    seen.add(cleaned);
+    keys.push(cleaned);
+  };
+
+  if (process.env.AI_API_KEYS) {
+    for (const part of process.env.AI_API_KEYS.split(',')) addKey(part);
+  }
+  addKey(process.env.AI_API_KEY);
+  addKey(process.env.OPENAI_API_KEY);
+  return keys;
+};
+
 /** Strips potential secret/token strings before writing server diagnostic logs. */
-const redactSecrets = (text, apiKey) => {
+const redactSecrets = (text, apiKeys) => {
   let out = typeof text === 'string' ? text : '';
-  if (apiKey) out = out.split(apiKey).join('[REDACTED]');
+  const list = Array.isArray(apiKeys) ? apiKeys : apiKeys ? [apiKeys] : [];
+  for (const key of list) {
+    if (key) out = out.split(key).join('[REDACTED]');
+  }
   out = out
     .replace(/Bearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [REDACTED]')
     .replace(/\b(sk|rk|pk|gsk|AIza)[-_A-Za-z0-9]{10,}\b/g, '[REDACTED]')
@@ -376,9 +402,9 @@ export default async function handler(req, res) {
     return;
   }
 
-  const apiKey = (process.env.AI_API_KEY || process.env.OPENAI_API_KEY || '').trim();
-  if (!apiKey) {
-    console.error('[api/mizou] Missing API key: set AI_API_KEY (or OPENAI_API_KEY) in server environment variables.');
+  const apiKeys = getConfiguredApiKeys();
+  if (apiKeys.length === 0) {
+    console.error('[api/mizou] Missing API key: set AI_API_KEYS or AI_API_KEY (or OPENAI_API_KEY) in server environment variables.');
     sendJson(res, 503, { error: 'ai_not_configured' });
     return;
   }
@@ -397,61 +423,88 @@ export default async function handler(req, res) {
     temperature: 0.4,
   };
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
-  let upstream;
-  try {
-    upstream = await fetch(chatUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify(payload),
-      signal: controller.signal,
-    });
-  } catch (err) {
-    const errName = err instanceof Error ? err.name : 'UnknownError';
-    const errMsg = redactSecrets(err instanceof Error ? err.message : String(err), apiKey);
-    console.error('[api/mizou] Upstream fetch failed', {
-      endpoint: safeEndpoint,
-      model,
-      error: errName,
-      detail: errMsg,
-      timeoutMs: UPSTREAM_TIMEOUT_MS,
-    });
-    if (errName === 'AbortError') {
-      sendJson(res, 504, { error: 'ai_timeout' });
-      return;
-    }
-    sendJson(res, 502, { error: 'ai_unavailable' });
-    return;
-  } finally {
-    clearTimeout(timer);
-  }
+  const deadline = Date.now() + TOTAL_TIMEOUT_BUDGET_MS;
+  let upstream = null;
+  let lastError = { status: 502, error: 'ai_unavailable' };
 
-  if (!upstream.ok) {
+  for (let i = 0; i < apiKeys.length; i += 1) {
+    const remainingMs = deadline - Date.now();
+    if (remainingMs <= 500) {
+      lastError = { status: 504, error: 'ai_timeout' };
+      break;
+    }
+    const attemptTimeoutMs = Math.min(UPSTREAM_TIMEOUT_MS, remainingMs);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), attemptTimeoutMs);
+    let response;
+    try {
+      response = await fetch(chatUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKeys[i]}`,
+        },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+    } catch (err) {
+      const errName = err instanceof Error ? err.name : 'UnknownError';
+      const errMsg = redactSecrets(err instanceof Error ? err.message : String(err), apiKeys);
+      console.error('[api/mizou] Upstream fetch failed', {
+        endpoint: safeEndpoint,
+        model,
+        keyIndex: i + 1,
+        keyCount: apiKeys.length,
+        error: errName,
+        detail: errMsg,
+        timeoutMs: attemptTimeoutMs,
+      });
+      lastError =
+        errName === 'AbortError'
+          ? { status: 504, error: 'ai_timeout' }
+          : { status: 502, error: 'ai_unavailable' };
+      break;
+    } finally {
+      clearTimeout(timer);
+    }
+
+    if (response.ok) {
+      upstream = response;
+      break;
+    }
+
     let errorSnippet = '';
     try {
-      errorSnippet = redactSecrets(await upstream.text(), apiKey);
+      errorSnippet = redactSecrets(await response.text(), apiKeys);
     } catch {
       errorSnippet = '';
     }
     console.error('[api/mizou] Upstream returned non-2xx', {
       endpoint: safeEndpoint,
       model,
-      status: upstream.status,
+      keyIndex: i + 1,
+      keyCount: apiKeys.length,
+      status: response.status,
       detail: errorSnippet,
     });
-    if (upstream.status === 402 || QUOTA_ERROR_RE.test(errorSnippet)) {
-      sendJson(res, 503, { error: 'ai_quota_exceeded' });
-      return;
+
+    const isQuota = response.status === 402 || QUOTA_ERROR_RE.test(errorSnippet);
+    const isRateLimit = response.status === 429;
+    const isAuth = response.status === 401 || response.status === 403;
+    lastError = isQuota
+      ? { status: 503, error: 'ai_quota_exceeded' }
+      : isRateLimit
+        ? { status: 429, error: 'ai_rate_limited' }
+        : { status: 502, error: 'ai_unavailable' };
+
+    if ((isQuota || isRateLimit || isAuth) && i + 1 < apiKeys.length) {
+      continue;
     }
-    if (upstream.status === 429) {
-      sendJson(res, 429, { error: 'ai_rate_limited' });
-      return;
-    }
-    sendJson(res, 502, { error: 'ai_unavailable' });
+    break;
+  }
+
+  if (!upstream) {
+    sendJson(res, lastError.status, { error: lastError.error });
     return;
   }
 
