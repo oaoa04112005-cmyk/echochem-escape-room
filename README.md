@@ -43,9 +43,9 @@ AI_MODEL=gpt-4o-mini
 
 (`OPENAI_API_KEY` juga diterima sebagai alias untuk `AI_API_KEY`.)
 
-Di Vercel, tambahkan variabel sama di **Project Settings → Environment Variables**. Endpoint serverless ada di `api/mizou.js` dan hanya menerima `POST` dengan JSON `{message, history, context}`. Sistem prompt dan penguncian API key berada di sisi server; klien tidak pernah melihat kunci API.
+Di Vercel, tambahkan variabel sama di **Project Settings → Environment Variables**. Endpoint serverless ada di `api/mizou.js` dan hanya menerima `POST` dengan JSON `{message, history, context}`. Klien meminta `Accept: text/event-stream` sehingga balasan dialirkan bertahap (SSE); permintaan non-stream tetap didukung. Sistem prompt dan penguncian API key berada di sisi server; klien tidak pernah melihat kunci API.
 
-Bila endpoint AI tidak tersedia (timeout, 429, 503, jaringan putus), tutor otomatis kembali ke petunjuk skrip lokal sehingga permainan tetap dapat diselesaikan.
+Bila endpoint AI gagal (timeout, 429, 503, jaringan putus), gelembung jawaban menampilkan pesan kesalahan yang jelas beserta tombol **Coba lagi**; jawaban parsial yang sudah terkirim tetap dipertahankan.
 
 ## Kontrol
 

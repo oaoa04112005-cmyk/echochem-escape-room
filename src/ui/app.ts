@@ -17,7 +17,13 @@ import {
   type UiKey,
 } from '../game/i18n';
 import { GameStore } from '../game/state';
-import { askTutor, tutorErrorMessage, type TutorMessage, type TutorReply } from '../game/tutor';
+import {
+  askTutor,
+  tutorErrorMessage,
+  TUTOR_MAX_MESSAGE_CHARS,
+  type TutorMessage,
+  type TutorReply,
+} from '../game/tutor';
 import type { ActionResult, GameState, Lang, RoomId } from '../game/types';
 import { qs } from './dom';
 import { icon } from './icons';
@@ -893,13 +899,15 @@ export class App {
   private mountChat(root: HTMLElement): () => void {
     const chat = this.ensureChat();
     let stopped = false;
+    let streamingText = '';
+    let streamingBubble: HTMLElement | null = null;
 
     root.innerHTML = `
       <div class="chat-body">
         <div class="chat-log" data-chat-log role="log" aria-live="polite" aria-relevant="additions text"></div>
         <div class="chat-suggest" data-chat-suggest></div>
         <form class="chat-form" data-chat-form>
-          <input type="text" class="chat-input" data-chat-input maxlength="300" autocomplete="off" enterkeyhint="send" placeholder="${escapeHtml(t('tutorPlaceholder'))}" aria-label="${escapeHtml(t('tutorPlaceholder'))}" />
+          <input type="text" class="chat-input" data-chat-input maxlength="${TUTOR_MAX_MESSAGE_CHARS}" autocomplete="off" enterkeyhint="send" placeholder="${escapeHtml(t('tutorPlaceholder'))}" aria-label="${escapeHtml(t('tutorPlaceholder'))}" />
           <button type="submit" class="btn btn-primary chat-send" data-chat-send aria-label="${escapeHtml(t('tutorSend'))}">${icon('send')}<span class="sr-only">${escapeHtml(t('tutorSend'))}</span></button>
         </form>
         <p class="chat-privacy">${icon('shield')}<span>${th('tutorPrivacy')}</span></p>
@@ -911,13 +919,45 @@ export class App {
     const inputEl = qs<HTMLInputElement>(root, '[data-chat-input]');
     const sendEl = qs<HTMLButtonElement>(root, '[data-chat-send]');
 
+    const retry = (question: string): void => {
+      if (chat.busy) return;
+      const last = chat.messages[chat.messages.length - 1];
+      if (last?.role === 'assistant' && last.error) chat.messages.pop();
+      const prev = chat.messages[chat.messages.length - 1];
+      if (prev?.role === 'user' && prev.content === question) chat.messages.pop();
+      void send(question);
+    };
+
     const paint = (): void => {
       if (stopped) return;
+      streamingBubble = null;
       const frag = document.createDocumentFragment();
-      for (const m of chat.messages) {
-        frag.append(this.chatMessageEl(m));
+      for (let i = 0; i < chat.messages.length; i += 1) {
+        const m = chat.messages[i];
+        if (!m) continue;
+        let retryQuestion: string | null = null;
+        if (m.role === 'assistant' && m.error && !chat.busy && i === chat.messages.length - 1) {
+          for (let j = i - 1; j >= 0; j -= 1) {
+            const prev = chat.messages[j];
+            if (prev?.role === 'user') {
+              retryQuestion = prev.content;
+              break;
+            }
+          }
+        }
+        if (retryQuestion !== null) {
+          const question = retryQuestion;
+          frag.append(this.chatMessageEl(m, () => retry(question)));
+        } else {
+          frag.append(this.chatMessageEl(m));
+        }
       }
-      if (chat.busy) {
+      if (chat.busy && streamingText) {
+        const row = this.chatMessageEl({ role: 'assistant', content: streamingText });
+        row.setAttribute('aria-hidden', 'true');
+        frag.append(row);
+        streamingBubble = row.querySelector<HTMLElement>('.chat-bubble');
+      } else if (chat.busy) {
         const row = document.createElement('div');
         row.className = 'chat-msg chat-msg-assistant chat-thinking';
         const iconSpan = document.createElement('span');
@@ -959,19 +999,31 @@ export class App {
     };
 
     const send = async (raw: string): Promise<void> => {
-      const clean = raw.trim().slice(0, 300);
+      const clean = raw.trim().slice(0, TUTOR_MAX_MESSAGE_CHARS);
       if (!clean || chat.busy) return;
       const history: TutorMessage[] = chat.messages
         .filter((m) => !m.error)
-        .slice(-6)
         .map((m) => ({ role: m.role, content: m.content }));
       chat.messages.push({ role: 'user', content: clean });
       chat.busy = true;
+      streamingText = '';
+      streamingBubble = null;
       paint();
 
       let reply: TutorReply;
       try {
-        reply = await askTutor(this.store, clean, history);
+        reply = await askTutor(this.store, clean, history, {
+          onDelta: (partial) => {
+            if (stopped || this.chat !== chat) return;
+            streamingText = partial;
+            if (streamingBubble) {
+              streamingBubble.textContent = partial;
+              logEl.scrollTop = logEl.scrollHeight;
+            } else {
+              paint();
+            }
+          },
+        });
       } catch {
         reply = {
           text: tutorErrorMessage('ai_unavailable', this.store.state.lang),
@@ -979,6 +1031,8 @@ export class App {
           level: 1,
         };
       }
+      streamingText = '';
+      streamingBubble = null;
       chat.busy = false;
       if (this.chat === chat) {
         chat.messages.push({
@@ -1008,7 +1062,7 @@ export class App {
     };
   }
 
-  private chatMessageEl(m: TutorMessage): HTMLElement {
+  private chatMessageEl(m: TutorMessage, onRetry?: () => void): HTMLElement {
     const row = document.createElement('div');
     row.className = `chat-msg chat-msg-${m.role}${m.error ? ' is-error' : ''}`;
     const meta = document.createElement('p');
@@ -1019,6 +1073,14 @@ export class App {
     bubble.className = 'chat-bubble';
     bubble.textContent = m.content;
     row.append(meta, bubble);
+    if (onRetry) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'chat-chip chat-retry';
+      button.textContent = t('tutorRetry');
+      button.addEventListener('click', onRetry);
+      row.append(button);
+    }
     return row;
   }
 

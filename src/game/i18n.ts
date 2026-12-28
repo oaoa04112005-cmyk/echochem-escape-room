@@ -255,9 +255,10 @@ export const UI = {
     en: 'Too many requests in a short time. Please wait a moment and try again.',
   },
   tutorErrorTimeout: {
-    id: 'Koneksi ke AI terlalu lama (timeout). Coba kirim ulang pertanyaanmu.',
-    en: 'The AI connection timed out. Please resend your question.',
+    id: 'Profesor Mizou sedang lambat merespons (timeout). Coba lagi.',
+    en: 'Professor Mizou is taking too long to respond (timeout). Please try again.',
   },
+  tutorRetry: { id: 'Coba lagi', en: 'Try again' },
   tutorErrorNotConfigured: {
     id: 'Layanan AI belum dikonfigurasi di server.',
     en: 'The AI service is not configured on the server.',

@@ -1,11 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
+  "regions": ["sin1"],
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "functions": {
     "api/mizou.js": {
-      "maxDuration": 40
+      "maxDuration": 60
     }
   }
 }

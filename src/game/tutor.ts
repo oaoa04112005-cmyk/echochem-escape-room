@@ -29,7 +29,15 @@ export interface TutorReply {
 export interface AskTutorOptions {
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
+  /** Called with the accumulated reply whenever a streamed delta arrives. */
+  onDelta?: (partial: string) => void;
 }
+
+export const TUTOR_MAX_MESSAGE_CHARS = 600;
+const MAX_HISTORY_ITEMS = 10;
+const MAX_HISTORY_CHARS = 1000;
+const MAX_REPLY_CHARS = 4000;
+const DEFAULT_TIMEOUT_MS = 70_000;
 
 const ERROR_COPY: Record<TutorErrorCode, Loc> = {
   ai_quota_exceeded: UI.tutorErrorQuota,
@@ -63,24 +71,40 @@ export const askTutor = async (
   options: AskTutorOptions = {},
 ): Promise<TutorReply> => {
   const fetchImpl = options.fetchImpl ?? fetch;
-  const timeoutMs = options.timeoutMs ?? 32_000;
-  const clean = message.trim().slice(0, 300);
+  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const clean = message.trim().slice(0, TUTOR_MAX_MESSAGE_CHARS);
   const level = store.nextTutorLevel();
   const lang = store.state.lang as Lang;
   const context = buildTutorContext(store.state, level, lang);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let partial = '';
+
+  const fail = (code: TutorErrorCode): TutorReply => {
+    const notice = tutorErrorMessage(code, lang);
+    return {
+      text: partial.trim() ? `${partial.trim()}\n\n${notice}` : notice,
+      error: code,
+      level,
+    };
+  };
 
   try {
     const res = await fetchImpl('/api/mizou', {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: {
+        'content-type': 'application/json',
+        accept: 'text/event-stream',
+      },
       body: JSON.stringify({
         message: clean,
         history: history
           .filter((m) => !m.error)
-          .slice(-6)
-          .map(({ role, content }) => ({ role, content: content.slice(0, 600) })),
+          .slice(-MAX_HISTORY_ITEMS)
+          .map(({ role, content }) => ({
+            role,
+            content: content.slice(0, MAX_HISTORY_CHARS),
+          })),
         context,
       }),
       signal: controller.signal,
@@ -95,16 +119,106 @@ export const askTutor = async (
       }
       const code = normalizeErrorCode(errCode, res.status);
       console.warn('[tutor] AI request failed:', res.status, code);
-      return { text: tutorErrorMessage(code, lang), error: code, level };
+      return fail(code);
     }
+
+    const contentType = res.headers?.get?.('content-type') || '';
+    if (/text\/event-stream/i.test(contentType)) {
+      const streamState: {
+        error: TutorErrorCode | null;
+        finished: boolean;
+        truncated: boolean;
+      } = { error: null, finished: false, truncated: false };
+
+      const applyEvent = (event: Record<string, unknown>): void => {
+        if (typeof event.error === 'string') {
+          streamState.error = normalizeErrorCode(event.error, 200);
+          return;
+        }
+        if (typeof event.delta === 'string' && partial.length < MAX_REPLY_CHARS) {
+          partial += event.delta.slice(0, MAX_REPLY_CHARS - partial.length);
+          options.onDelta?.(partial);
+        }
+        if (event.truncated === true) streamState.truncated = true;
+        if (event.done === true) streamState.finished = true;
+      };
+
+      const applyBlock = (block: string): void => {
+        const data = block
+          .split(/\r?\n/)
+          .filter((line) => line.startsWith('data:'))
+          .map((line) => line.slice(5).trimStart())
+          .join('\n')
+          .trim();
+        if (!data || data === '[DONE]') return;
+        try {
+          const parsed = JSON.parse(data) as unknown;
+          if (parsed && typeof parsed === 'object') {
+            applyEvent(parsed as Record<string, unknown>);
+          }
+        } catch {
+          // ignore malformed keep-alive/partial frames
+        }
+      };
+
+      if (res.body) {
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        while (!streamState.error && !streamState.finished) {
+          const { value, done } = await reader.read();
+          if (done) {
+            buffer += decoder.decode();
+            for (const block of buffer.split(/\r?\n\r?\n/)) {
+              applyBlock(block);
+              if (streamState.error || streamState.finished) break;
+            }
+            break;
+          }
+          buffer += decoder.decode(value, { stream: true });
+          let match = buffer.match(/\r?\n\r?\n/);
+          while (match && match.index !== undefined) {
+            applyBlock(buffer.slice(0, match.index));
+            buffer = buffer.slice(match.index + match[0].length);
+            if (streamState.error || streamState.finished) break;
+            match = buffer.match(/\r?\n\r?\n/);
+          }
+        }
+      } else {
+        const text = await res.text();
+        for (const block of text.split(/\r?\n\r?\n/)) {
+          applyBlock(block);
+          if (streamState.error || streamState.finished) break;
+        }
+      }
+
+      if (!streamState.error && !streamState.finished) {
+        streamState.error = 'ai_unavailable';
+      }
+      if (streamState.error) {
+        console.warn('[tutor] AI stream failed:', streamState.error);
+        return fail(streamState.error);
+      }
+      const text = partial.trim().slice(0, MAX_REPLY_CHARS);
+      if (!text) {
+        console.warn('[tutor] AI returned empty reply');
+        return fail('ai_unavailable');
+      }
+      return {
+        text,
+        ...(streamState.truncated ? { truncated: true } : {}),
+        level,
+      };
+    }
+
     const data = (await res.json()) as { reply?: unknown; truncated?: unknown };
     if (typeof data.reply !== 'string' || data.reply.trim().length === 0) {
       console.warn('[tutor] AI returned empty reply');
-      return { text: tutorErrorMessage('ai_unavailable', lang), error: 'ai_unavailable', level };
+      return fail('ai_unavailable');
     }
     const truncated = data.truncated === true;
     return {
-      text: data.reply.trim().slice(0, 1500),
+      text: data.reply.trim().slice(0, MAX_REPLY_CHARS),
       ...(truncated ? { truncated: true } : {}),
       level,
     };
@@ -113,7 +227,7 @@ export const askTutor = async (
     const code: TutorErrorCode = isTimeout ? 'ai_timeout' : 'ai_unavailable';
     const reason = err instanceof Error ? `${err.name}: ${err.message}` : 'unknown_error';
     console.warn('[tutor] AI request threw:', reason);
-    return { text: tutorErrorMessage(code, lang), error: code, level };
+    return fail(code);
   } finally {
     clearTimeout(timer);
   }

@@ -8,19 +8,19 @@
  * Timeouts/network/upstream failures all map to 502 { error: 'ai_unavailable' }.
  */
 
-const MAX_BODY_BYTES = 16 * 1024;
-const MAX_MESSAGE_CHARS = 300;
-const MAX_HISTORY_ITEMS = 6;
-const MAX_HISTORY_CHARS = 600;
+const MAX_BODY_BYTES = 32 * 1024;
+const MAX_MESSAGE_CHARS = 600;
+const MAX_HISTORY_ITEMS = 10;
+const MAX_HISTORY_CHARS = 1000;
 const MAX_STEPS = 12;
 const MAX_STEP_CHARS = 80;
 const MAX_NAME_CHARS = 40;
 const MAX_INCIDENT_CHARS = 80;
-const MAX_REPLY_CHARS = 1500;
-const RATE_LIMIT = 12;
+const MAX_REPLY_CHARS = 4000;
+const RATE_LIMIT = 60;
 const RATE_WINDOW_MS = 60_000;
-const UPSTREAM_TIMEOUT_MS = 30_000;
-const TOTAL_TIMEOUT_BUDGET_MS = 30_000;
+const UPSTREAM_TIMEOUT_MS = 55_000;
+const TOTAL_TIMEOUT_BUDGET_MS = 55_000;
 const MAX_LOG_DETAIL_CHARS = 240;
 const QUOTA_ERROR_RE =
   /insufficient_quota|quota|credit|balance|billing|out\s+of\s+token|token\s+limit|payment\s+required/i;
@@ -191,18 +191,23 @@ const redactSecrets = (text, apiKeys) => {
   return out.slice(0, MAX_LOG_DETAIL_CHARS);
 };
 
-/** Extracts assistant text from OpenAI-compatible string or content-part array responses. */
-const extractReplyText = (data) => {
-  const content = data?.choices?.[0]?.message?.content;
-  if (typeof content === 'string') return content.trim().slice(0, MAX_REPLY_CHARS);
+const contentToText = (content) => {
+  if (typeof content === 'string') return content;
   if (Array.isArray(content)) {
-    const combined = content
+    return content
       .map((part) => (typeof part === 'string' ? part : typeof part?.text === 'string' ? part.text : ''))
-      .join('')
-      .trim();
-    return combined.slice(0, MAX_REPLY_CHARS);
+      .join('');
   }
   return '';
+};
+
+/** Extracts assistant text from OpenAI-compatible string or content-part array responses. */
+const extractReplyText = (data) =>
+  contentToText(data?.choices?.[0]?.message?.content).trim().slice(0, MAX_REPLY_CHARS);
+
+const extractStreamDelta = (data) => {
+  const choice = data?.choices?.[0];
+  return contentToText(choice?.delta?.content ?? choice?.message?.content ?? choice?.text);
 };
 
 const ROOM_SOLUTIONS = {
@@ -302,6 +307,110 @@ const sendJson = (res, status, payload, headers) => {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.status(status);
   res.json(payload);
+};
+
+const SSE_SEPARATOR_RE = /\r?\n\r?\n/;
+
+const startSse = (res) => {
+  res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('X-Accel-Buffering', 'no');
+  res.status(200);
+  if (typeof res.flushHeaders === 'function') res.flushHeaders();
+};
+
+const writeSse = (res, payload) => {
+  if (typeof res.write !== 'function') return;
+  try {
+    res.write(`data: ${JSON.stringify(payload)}\n\n`);
+  } catch {
+    // client disconnected mid-stream
+  }
+};
+
+const endSse = (res) => {
+  if (typeof res.end !== 'function') return;
+  try {
+    res.end();
+  } catch {
+    // response already closed
+  }
+};
+
+/** Reads an OpenAI-compatible SSE upstream, forwarding each text delta and returning the full reply. */
+const consumeUpstreamSse = async (response, onDelta) => {
+  if (!response.body) return { reply: '', truncated: false };
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let reply = '';
+  let truncated = false;
+  let stop = false;
+
+  const handleEvent = (rawEvent) => {
+    const dataText = rawEvent
+      .split(/\r?\n/)
+      .filter((line) => line.startsWith('data:'))
+      .map((line) => line.slice(5).trimStart())
+      .join('\n')
+      .trim();
+    if (!dataText) return;
+    if (dataText === '[DONE]') {
+      stop = true;
+      return;
+    }
+    let data;
+    try {
+      data = JSON.parse(dataText);
+    } catch {
+      return;
+    }
+    const choice = data?.choices?.[0];
+    if (choice?.finish_reason === 'length') truncated = true;
+    const delta = extractStreamDelta(data);
+    if (delta && reply.length < MAX_REPLY_CHARS) {
+      const piece = delta.slice(0, MAX_REPLY_CHARS - reply.length);
+      if (piece) {
+        reply += piece;
+        onDelta(piece);
+      }
+      if (piece.length < delta.length) truncated = true;
+    }
+    if (reply.length >= MAX_REPLY_CHARS) {
+      truncated = true;
+      stop = true;
+    }
+  };
+
+  const drainBuffer = () => {
+    let match = buffer.match(SSE_SEPARATOR_RE);
+    while (match && match.index !== undefined) {
+      handleEvent(buffer.slice(0, match.index));
+      buffer = buffer.slice(match.index + match[0].length);
+      if (stop) return;
+      match = buffer.match(SSE_SEPARATOR_RE);
+    }
+  };
+
+  while (!stop) {
+    const { value, done } = await reader.read();
+    if (done) {
+      buffer += decoder.decode();
+      drainBuffer();
+      break;
+    }
+    buffer += decoder.decode(value, { stream: true });
+    drainBuffer();
+  }
+  if (!stop && buffer.trim()) handleEvent(buffer);
+  if (stop) {
+    try {
+      await reader.cancel();
+    } catch {
+      // ignore cancel errors after the stream is already finished
+    }
+  }
+  return { reply: reply.trim().slice(0, MAX_REPLY_CHARS), truncated };
 };
 
 const getClientIp = (req) => {
@@ -413,6 +522,11 @@ export default async function handler(req, res) {
   const safeEndpoint = safeEndpointForLog(chatUrl);
   const model = (process.env.AI_MODEL || 'gpt-4o-mini').trim();
 
+  const acceptHeader = req.headers?.accept;
+  const accept = Array.isArray(acceptHeader) ? acceptHeader.join(',') : acceptHeader;
+  const wantsStream =
+    typeof accept === 'string' && accept.toLowerCase().includes('text/event-stream');
+
   const payload = {
     model,
     messages: [
@@ -420,12 +534,12 @@ export default async function handler(req, res) {
       ...history,
       { role: 'user', content: message },
     ],
-    max_tokens: context.language === 'both' ? 1400 : 900,
+    max_tokens: context.language === 'both' ? 2200 : 1400,
     temperature: 0.4,
+    ...(wantsStream ? { stream: true } : {}),
   };
 
   const deadline = Date.now() + TOTAL_TIMEOUT_BUDGET_MS;
-  let upstream = null;
   let lastError = { status: 502, error: 'ai_unavailable' };
 
   for (let i = 0; i < apiKeys.length; i += 1) {
@@ -449,6 +563,7 @@ export default async function handler(req, res) {
         signal: controller.signal,
       });
     } catch (err) {
+      clearTimeout(timer);
       const errName = err instanceof Error ? err.name : 'UnknownError';
       const errMsg = redactSecrets(err instanceof Error ? err.message : String(err), apiKeys);
       console.error('[api/mizou] Upstream fetch failed', {
@@ -465,13 +580,107 @@ export default async function handler(req, res) {
           ? { status: 504, error: 'ai_timeout' }
           : { status: 502, error: 'ai_unavailable' };
       break;
-    } finally {
-      clearTimeout(timer);
     }
 
     if (response.ok) {
-      upstream = response;
-      break;
+      if (wantsStream) {
+        startSse(res);
+        try {
+          const contentType = response.headers?.get?.('content-type') || '';
+          let reply = '';
+          let truncated = false;
+          if (/text\/event-stream/i.test(contentType)) {
+            const result = await consumeUpstreamSse(response, (delta) => {
+              writeSse(res, { delta });
+            });
+            reply = result.reply;
+            truncated = result.truncated;
+          } else {
+            const data = await response.json();
+            reply = extractReplyText(data);
+            truncated = data?.choices?.[0]?.finish_reason === 'length';
+            if (reply) writeSse(res, { delta: reply });
+          }
+          if (!reply) {
+            console.error('[api/mizou] Upstream returned empty streamed reply', {
+              endpoint: safeEndpoint,
+              model,
+            });
+            writeSse(res, { error: 'ai_unavailable' });
+          } else {
+            if (truncated) {
+              console.warn('[api/mizou] Upstream streamed reply truncated due to max_tokens', {
+                endpoint: safeEndpoint,
+                model,
+              });
+            }
+            writeSse(res, truncated ? { done: true, truncated: true } : { done: true });
+          }
+        } catch (err) {
+          const errName = err instanceof Error ? err.name : 'UnknownError';
+          const errMsg = redactSecrets(err instanceof Error ? err.message : String(err), apiKeys);
+          console.error('[api/mizou] Upstream stream failed', {
+            endpoint: safeEndpoint,
+            model,
+            keyIndex: i + 1,
+            keyCount: apiKeys.length,
+            error: errName,
+            detail: errMsg,
+            timeoutMs: attemptTimeoutMs,
+          });
+          writeSse(res, { error: errName === 'AbortError' ? 'ai_timeout' : 'ai_unavailable' });
+        } finally {
+          clearTimeout(timer);
+        }
+        endSse(res);
+        return;
+      }
+
+      let data;
+      try {
+        data = await response.json();
+      } catch (err) {
+        clearTimeout(timer);
+        const errName = err instanceof Error ? err.name : 'ParseError';
+        console.error('[api/mizou] Failed to parse upstream JSON', {
+          endpoint: safeEndpoint,
+          model,
+          error: errName,
+        });
+        sendJson(
+          res,
+          errName === 'AbortError' ? 504 : 502,
+          { error: errName === 'AbortError' ? 'ai_timeout' : 'ai_unavailable' },
+        );
+        return;
+      }
+      clearTimeout(timer);
+
+      const reply = extractReplyText(data);
+      if (!reply) {
+        console.error('[api/mizou] Upstream returned empty reply', {
+          endpoint: safeEndpoint,
+          model,
+          hasChoices: Array.isArray(data?.choices),
+          choicesCount: Array.isArray(data?.choices) ? data.choices.length : 0,
+        });
+        sendJson(res, 502, { error: 'ai_unavailable' });
+        return;
+      }
+
+      const finishReason = data?.choices?.[0]?.finish_reason;
+      const truncated = finishReason === 'length';
+      if (truncated) {
+        console.warn('[api/mizou] Upstream reply truncated due to max_tokens', {
+          endpoint: safeEndpoint,
+          model,
+          finishReason,
+          usage: data?.usage ?? null,
+        });
+      }
+
+      sendJson(res, 200, truncated ? { reply, truncated: true } : { reply });
+      return;
     }
 
     let errorSnippet = '';
@@ -479,6 +688,8 @@ export default async function handler(req, res) {
       errorSnippet = redactSecrets(await response.text(), apiKeys);
     } catch {
       errorSnippet = '';
+    } finally {
+      clearTimeout(timer);
     }
     console.error('[api/mizou] Upstream returned non-2xx', {
       endpoint: safeEndpoint,
@@ -504,46 +715,5 @@ export default async function handler(req, res) {
     break;
   }
 
-  if (!upstream) {
-    sendJson(res, lastError.status, { error: lastError.error });
-    return;
-  }
-
-  let data;
-  try {
-    data = await upstream.json();
-  } catch (err) {
-    console.error('[api/mizou] Failed to parse upstream JSON', {
-      endpoint: safeEndpoint,
-      model,
-      error: err instanceof Error ? err.name : 'ParseError',
-    });
-    sendJson(res, 502, { error: 'ai_unavailable' });
-    return;
-  }
-
-  const reply = extractReplyText(data);
-  if (!reply) {
-    console.error('[api/mizou] Upstream returned empty reply', {
-      endpoint: safeEndpoint,
-      model,
-      hasChoices: Array.isArray(data?.choices),
-      choicesCount: Array.isArray(data?.choices) ? data.choices.length : 0,
-    });
-    sendJson(res, 502, { error: 'ai_unavailable' });
-    return;
-  }
-
-  const finishReason = data?.choices?.[0]?.finish_reason;
-  const truncated = finishReason === 'length';
-  if (truncated) {
-    console.warn('[api/mizou] Upstream reply truncated due to max_tokens', {
-      endpoint: safeEndpoint,
-      model,
-      finishReason,
-      usage: data?.usage ?? null,
-    });
-  }
-
-  sendJson(res, 200, truncated ? { reply, truncated: true } : { reply });
+  sendJson(res, lastError.status, { error: lastError.error });
 }

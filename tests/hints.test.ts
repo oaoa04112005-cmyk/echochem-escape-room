@@ -110,6 +110,80 @@ describe('tutor context and askTutor', () => {
     expect(fetchImpl).toHaveBeenCalledWith('/api/mizou', expect.objectContaining({ method: 'POST' }));
   });
 
+  it('streams SSE deltas through onDelta and returns the assembled reply', async () => {
+    const store = new GameStore(null);
+    const encoder = new TextEncoder();
+    const fetchImpl = vi.fn(async () =>
+      new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.enqueue(encoder.encode('data: {"delta":"Halo "}\n\n'));
+            controller.enqueue(
+              encoder.encode('data: {"delta":"dunia"}\n\ndata: {"done":true,"truncated":true}\n\n'),
+            );
+            controller.close();
+          },
+        }),
+        { status: 200, headers: { 'content-type': 'text/event-stream' } },
+      ),
+    );
+    const deltas: string[] = [];
+    const reply = await askTutor(store, 'apa itu pH', [], {
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      onDelta: (partial) => deltas.push(partial),
+    });
+    expect(reply).toEqual({ text: 'Halo dunia', truncated: true, level: 1 });
+    expect(deltas).toEqual(['Halo ', 'Halo dunia']);
+    expect(fetchImpl).toHaveBeenCalledWith(
+      '/api/mizou',
+      expect.objectContaining({ headers: expect.objectContaining({ accept: 'text/event-stream' }) }),
+    );
+  });
+
+  it('keeps partial streamed text and reports the error when the stream fails mid-answer', async () => {
+    const store = new GameStore(null);
+    const encoder = new TextEncoder();
+    const fetchImpl = vi.fn(async () =>
+      new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.enqueue(encoder.encode('data: {"delta":"Sebagian jawaban"}\n\n'));
+            controller.enqueue(encoder.encode('data: {"error":"ai_timeout"}\n\n'));
+            controller.close();
+          },
+        }),
+        { status: 200, headers: { 'content-type': 'text/event-stream' } },
+      ),
+    );
+    const reply = await askTutor(store, 'apa itu pH', [], {
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+    expect(reply.error).toBe('ai_timeout');
+    expect(reply.text).toContain('Sebagian jawaban');
+    expect(reply.text).toContain(tutorErrorMessage('ai_timeout', 'id'));
+  });
+
+  it('treats a stream that closes without a done event as incomplete', async () => {
+    const store = new GameStore(null);
+    const encoder = new TextEncoder();
+    const fetchImpl = vi.fn(async () =>
+      new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.enqueue(encoder.encode('data: {"delta":"Setengah jalan"}\n\n'));
+            controller.close();
+          },
+        }),
+        { status: 200, headers: { 'content-type': 'text/event-stream' } },
+      ),
+    );
+    const reply = await askTutor(store, 'apa itu pH', [], {
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+    expect(reply.error).toBe('ai_unavailable');
+    expect(reply.text).toContain('Setengah jalan');
+  });
+
   it('returns honest structured errors instead of scripted fallbacks when the AI fails', async () => {
     const store = new GameStore(null);
 
